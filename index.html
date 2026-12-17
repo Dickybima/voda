@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VODA — The Open Agent Network</title>
+<meta name="description" content="VODA: launch an AI agent, publish it, and let anyone run it. Built on Robinhood Chain." />
+<link rel="icon" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<header class="nav">
+  <a href="#" class="brand"><img src="assets/voda.png" alt="VODA" /><span>VODA</span></a>
+  <nav class="links">
+    <a href="#explore">Explore</a>
+    <a href="#launch">Launch</a>
+    <a href="#gateway">Gateway</a>
+    <a href="#token">$VODA</a>
+  </nav>
+  <button class="btn btn-ghost" id="walletBtn">Connect wallet</button>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-text">
+      <span class="pill">● Live on Robinhood Chain</span>
+      <h1>Launch an AI agent.<br /><span class="grad">Let anyone run it.</span></h1>
+      <p class="lead">VODA is the open intelligence network. Build an agent in seconds, publish it to the network, and let the world use it — paid with your own model credit, never marked up.</p>
+      <div class="cta">
+        <a href="#launch" class="btn btn-primary">Launch an agent</a>
+        <a href="#explore" class="btn btn-ghost">Explore agents →</a>
+      </div>
+      <div class="stats">
+        <div><b id="statAgents">0</b><span>agents published</span></div>
+        <div><b id="statBlock">—</b><span>chain block</span></div>
+        <div><b>0%</b><span>fee on top</span></div>
+      </div>
+    </div>
+    <div class="hero-art">
+      <div class="orbit"></div>
+      <img src="assets/voda.png" alt="VODA mascot" class="mascot" id="mascot" />
+      <div class="bubble" id="bubble">gm. need an agent?</div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="how">
+    <div class="card step"><span>01</span><h3>Create</h3><p>Give your agent a name, a personality and a model. No code required.</p></div>
+    <div class="card step"><span>02</span><h3>Publish</h3><p>Push it to the network so anyone can find it and run it.</p></div>
+    <div class="card step"><span>03</span><h3>Run</h3><p>Chat with any agent through the local gateway using your own key.</p></div>
+  </section>
+
+  <!-- EXPLORE -->
+  <section id="explore">
+    <div class="section-head">
+      <h2>Explore agents</h2>
+      <input id="search" class="input" placeholder="Search agents…" />
+    </div>
+    <div class="grid" id="agentGrid"></div>
+  </section>
+
+  <!-- LAUNCH -->
+  <section id="launch">
+    <div class="section-head"><h2>Launch an agent</h2></div>
+    <div class="launch">
+      <form id="launchForm" class="card form">
+        <label>Name<input class="input" name="name" required maxlength="40" placeholder="e.g. Chart Whisperer" /></label>
+        <label>Tagline<input class="input" name="tagline" maxlength="90" placeholder="One line on what it does" /></label>
+        <label>Model
+          <select class="input" name="model">
+            <option value="openai/gpt-4o-mini">openai/gpt-4o-mini</option>
+            <option value="anthropic/claude-sonnet-4.5">anthropic/claude-sonnet-4.5</option>
+            <option value="meta-llama/llama-3.3-70b-instruct">meta-llama/llama-3.3-70b-instruct</option>
+            <option value="google/gemini-2.5-flash">google/gemini-2.5-flash</option>
+          </select>
+        </label>
+        <label>Instructions<textarea class="input" name="prompt" rows="6" required placeholder="You are a helpful agent that…"></textarea></label>
+        <button class="btn btn-primary" type="submit">Publish to VODA</button>
+        <small class="muted">Agents are stored in this browser for now. Connect a wallet to sign them with your address.</small>
+      </form>
+      <div class="card preview">
+        <div class="agent-avatar big" id="pvAvatar">V</div>
+        <h3 id="pvName">Your agent</h3>
+        <p class="muted" id="pvTag">Tagline appears here.</p>
+        <code id="pvModel">openai/gpt-4o-mini</code>
+      </div>
+    </div>
+  </section>
+
+  <!-- GATEWAY -->
+  <section id="gateway">
+    <div class="gateway card">
+      <div>
+        <h2>The local gateway</h2>
+        <p class="lead">Every request goes straight from your browser to OpenRouter with your own key. VODA adds nothing on top and never sees your key, your prompts or your bill.</p>
+        <ul class="ticks">
+          <li>Key stays in your browser's local storage</li>
+          <li>300+ models, one key</li>
+          <li>Pay exactly what the model costs</li>
+        </ul>
+      </div>
+      <div class="keybox">
+        <label>OpenRouter API key<input class="input mono" id="keyInput" type="password" placeholder="sk-or-…" /></label>
+        <div class="row"><button class="btn btn-primary" id="saveKey">Save key</button><button class="btn btn-ghost" id="clearKey">Clear</button></div>
+        <small class="muted" id="keyStatus">No key saved.</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOKEN -->
+  <section id="token">
+    <div class="section-head"><h2>$VODA</h2></div>
+    <div class="token">
+      <div class="card"><h3>Network token</h3><p class="muted">$VODA is the native token of the network on Robinhood Chain — used to boost agents and reward the builders behind the most-run ones.</p></div>
+      <div class="card"><h3>Contract</h3><code class="mono" id="tokenAddr">TBA</code><p class="muted">Always verify the address here before buying.</p></div>
+      <div class="card"><h3>Your balance</h3><p class="big-num" id="balEth">— ETH</p><p class="muted" id="balAddr">Connect a wallet to see it.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="brand"><img src="assets/voda.png" alt="" /><span>VODA</span></div>
+  <p class="muted">The open intelligence network. © 2026 VODA.</p>
+  <div class="socials"><a href="#" aria-label="X">X</a><a href="#" aria-label="Telegram">Telegram</a><a href="https://github.com/dickybima/voda" aria-label="GitHub">GitHub</a></div>
+</footer>
+
+<!-- CHAT MODAL -->
+<div class="modal" id="chatModal" hidden>
+  <div class="chat card">
+    <div class="chat-head">
+      <div class="agent-avatar" id="chatAvatar">V</div>
+      <div><b id="chatName">Agent</b><br /><small class="muted mono" id="chatModel"></small></div>
+      <button class="x" id="closeChat" aria-label="Close">×</button>
+    </div>
+    <div class="chat-log" id="chatLog"></div>
+    <form class="chat-input" id="chatForm">
+      <input class="input" id="chatText" placeholder="Message the agent…" autocomplete="off" />
+      <button class="btn btn-primary">Send</button>
+    </form>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
