@@ -2,20 +2,35 @@
  * VODA free chat — a serverless function (Vercel Edge) that lets visitors chat
  * without their own API key. The site owner's key stays on the server.
  *
- * Set ONE of these in Vercel → Project → Settings → Environment Variables:
- *   GROQ_API_KEY        free tier at console.groq.com (recommended: high daily limits)
- *   OPENROUTER_API_KEY  openrouter.ai, uses free ":free" models
+ * Set at least one of these in Vercel → Project → Settings → Environment Variables:
+ *   GROQ_API_KEY        free tier at console.groq.com, no card needed (recommended)
+ *   OPENROUTER_API_KEY  openrouter.ai, uses the free "openrouter/free" model
+ * With both set, Groq answers first and OpenRouter takes over when Groq is rate limited.
  * Optional:
- *   FREE_MODEL          model id to use (defaults below)
+ *   FREE_MODEL          force a Groq model id (by default the best active one is picked automatically)
  *   ALLOWED_ORIGINS     comma-separated list, e.g. https://voda.xyz,https://www.voda.xyz
  *   RATE_LIMIT          messages per visitor per 10 minutes (default 20)
  */
 export const config = { runtime: "edge" };
 
 const PROVIDERS = {
-  groq: { url: "https://api.groq.com/openai/v1/chat/completions", env: "GROQ_API_KEY", model: "llama-3.3-70b-versatile" },
+  groq: { url: "https://api.groq.com/openai/v1/chat/completions", models: "https://api.groq.com/openai/v1/models", env: "GROQ_API_KEY" },
   openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", env: "OPENROUTER_API_KEY", model: "openrouter/free" },
 };
+/* Groq's model line-up changes, so pick the best active chat model from its own list */
+const GROQ_PREFER = [/gpt-oss-120b/, /llama-3\.3-70b/, /llama-4-maverick/, /qwen3?-32b|qwen-?3/, /kimi/, /llama-4-scout/, /gpt-oss-20b/, /llama-3\.1-8b/];
+const GROQ_SKIP = /whisper|guard|tts|playai|orpheus|compound|prompt-guard|distil|safeguard|embed/i;
+let groqModel = null, groqModelAt = 0;
+async function pickGroqModel(key) {
+  if (groqModel && Date.now() - groqModelAt < 6 * 3600e3) return groqModel;
+  try {
+    const r = await fetch(PROVIDERS.groq.models, { headers: { Authorization: `Bearer ${key}` } });
+    const ids = (await r.json()).data.filter((m) => m.active !== false).map((m) => m.id).filter((id) => !GROQ_SKIP.test(id));
+    groqModel = GROQ_PREFER.map((re) => ids.find((id) => re.test(id))).find(Boolean) || ids[0] || "llama-3.3-70b-versatile";
+  } catch { groqModel = groqModel || "llama-3.3-70b-versatile"; }
+  groqModelAt = Date.now();
+  return groqModel;
+}
 const MAX_MESSAGES = 16, MAX_CHARS = 4000, MAX_TOKENS = 900, WINDOW_MS = 10 * 60 * 1000;
 const hits = new Map(); // best-effort, per edge instance
 
@@ -31,9 +46,8 @@ export default async function handler(req) {
   if (req.method !== "POST") return json(405, { error: { message: "Use POST" } }, cors);
   if (allowed.length && origin && !allowed.includes(origin)) return json(403, { error: { message: "Origin not allowed" } }, cors);
 
-  const name = env.GROQ_API_KEY ? "groq" : env.OPENROUTER_API_KEY ? "openrouter" : null;
-  if (!name) return json(503, { error: { code: "NOT_CONFIGURED", message: "Free chat is not set up on this server yet." } }, cors);
-  const p = PROVIDERS[name];
+  const order = ["groq", "openrouter"].filter((n) => env[PROVIDERS[n].env]);
+  if (!order.length) return json(503, { error: { code: "NOT_CONFIGURED", message: "Free chat is not set up on this server yet." } }, cors);
 
   // rate limit per visitor IP
   const ip = (req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "anon").split(",")[0].trim();
@@ -54,15 +68,19 @@ export default async function handler(req) {
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }));
   if (!messages.some((m) => m.role === "user")) return json(400, { error: { message: "No user message" } }, cors);
 
-  const upstream = await fetch(p.url, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env[p.env]}`, "Content-Type": "application/json", "X-Title": "VODA" },
-    body: JSON.stringify({ model: env.FREE_MODEL || p.model, messages, stream: true, max_tokens: MAX_TOKENS }),
-  }).catch((e) => null);
-  if (!upstream) return json(502, { error: { message: "Could not reach the AI provider" } }, cors);
-  if (!upstream.ok) {
-    const err = await upstream.json().catch(() => ({}));
-    return json(upstream.status === 429 ? 429 : 502, { error: { message: err.error?.message || `Provider error ${upstream.status}` } }, cors);
+  let last = { status: 502, message: "Could not reach the AI provider" };
+  for (const name of order) {
+    const p = PROVIDERS[name], key = env[p.env];
+    const model = name === "groq" ? env.FREE_MODEL || (await pickGroqModel(key)) : p.model;
+    const upstream = await fetch(p.url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Title": "VODA" },
+      body: JSON.stringify({ model, messages, stream: true, max_tokens: MAX_TOKENS }),
+    }).catch(() => null);
+    if (upstream?.ok) return new Response(upstream.body, { status: 200, headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Voda-Model": model, ...cors } });
+    const err = upstream ? await upstream.json().catch(() => ({})) : {};
+    if (name === "groq" && upstream && [400, 404].includes(upstream.status)) groqModel = null; // model retired: re-pick next time
+    last = { status: upstream?.status === 429 ? 429 : 502, message: err.error?.message || (upstream ? `Provider error ${upstream.status}` : last.message) };
   }
-  return new Response(upstream.body, { status: 200, headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", ...cors } });
+  return json(last.status, { error: { message: last.status === 429 ? "The free AI is busy right now. Try again in a minute, or add your own OpenRouter key." : last.message } }, cors);
 }

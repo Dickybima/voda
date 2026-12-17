@@ -44,11 +44,18 @@ Semua logo adalah merek dagang pemiliknya, dipakai hanya untuk menandai model/wa
 ## Chat & agent gratis tanpa API key (`api/chat.js`)
 Pengunjung bisa chat dan menjalankan agent tanpa key. Permintaannya lewat fungsi server `api/chat.js` (Vercel Edge Function), yang memakai **API key milik pemilik situs** yang disimpan rahasia di server.
 
-1. Deploy repo ini ke Vercel (folder `api/` otomatis jadi serverless function).
-2. Di Vercel → Project → Settings → Environment Variables, isi salah satu:
-   - `OPENROUTER_API_KEY` — pakai model gratis `openrouter/free`. Tanpa saldo ±50 pesan/hari; dengan saldo minimal $10 ±1000 pesan/hari (dibagi semua pengunjung).
-   - `GROQ_API_KEY` — free tier Groq (limit harian lebih besar). Atur `FREE_MODEL` ke model Groq yang masih tersedia.
-3. Opsional: `ALLOWED_ORIGINS` (domain situs Anda), `RATE_LIMIT` (pesan per pengunjung per 10 menit, default 20), `FREE_MODEL`.
+Semua gratis:
+1. Buat API key Groq gratis (tanpa kartu kredit) di https://console.groq.com/keys.
+2. Deploy repo ini ke Vercel (paket Hobby gratis). Folder `api/` otomatis jadi serverless function.
+3. Di Vercel → Project → Settings → Environment Variables, tambahkan `GROQ_API_KEY` = key tadi.
 4. Redeploy.
+
+Model Groq dipilih otomatis dari daftar model aktif Groq (paling bagus yang tersedia), jadi `FREE_MODEL` tidak perlu diisi.
+
+Opsional:
+- `OPENROUTER_API_KEY` (juga gratis) sebagai cadangan: dipakai otomatis saat Groq sedang penuh. Model gratisnya `openrouter/free`, ±50 pesan/hari tanpa saldo.
+- `ALLOWED_ORIGINS` (domain situs Anda), `RATE_LIMIT` (pesan per pengunjung per 10 menit, default 20), `FREE_MODEL` (paksa model Groq tertentu).
+
+Batas free tier Groq berlaku untuk seluruh situs (bukan per pengunjung); angka pastinya ada di halaman Limits di console Groq.
 
 Kalau `api/chat` belum ada atau belum dikonfigurasi, halaman memakai cadangan publik text.pollinations.ai (gratis tapi dibatasi ±1 jawaban per 45 detik dan kadang menolak). Pengunjung yang memasukkan key OpenRouter sendiri bisa memilih semua model.
