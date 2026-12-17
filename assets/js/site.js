@@ -180,7 +180,8 @@ $$(".st-side button").forEach((b) => (b.onclick = () => { stTab = b.dataset.st; 
 /* model pickers */
 const FALLBACK = { fast: "google/gemini-2.5-flash", balanced: "anthropic/claude-sonnet-4.5", deep: "anthropic/claude-opus-4.1" };
 function tierModel(tier) {
-  const pool = MODELS.filter((m) => ["anthropic", "openai", "google"].includes(lab(m.id)) && !isFree(m) && (m.architecture?.output_modalities || ["text"]).includes("text") && !(m.architecture?.output_modalities || []).includes("image"))
+  const pool = MODELS.filter((m) => ["anthropic", "openai", "google"].includes(lab(m.id)) && !isFree(m) && !m.id.includes(":") && !/batch|preview|image|audio|search|realtime|deep-research/i.test(m.id + m.name) && (m.architecture?.output_modalities || ["text"]).includes("text") && !(m.architecture?.output_modalities || []).includes("image"))
+    .sort((a, b) => b.created - a.created).slice(0, 24) // the 24 newest models only
     .sort((a, b) => a.pricing.completion - b.pricing.completion);
   if (pool.length < 3) return FALLBACK[tier];
   return (tier === "fast" ? pool[Math.floor(pool.length * 0.15)] : tier === "deep" ? pool[Math.floor(pool.length * 0.9)] : pool[Math.floor(pool.length * 0.55)]).id;
@@ -215,18 +216,36 @@ async function freeFetch(messages, signal) {
       const r = await fetch("/api/chat", { method: "POST", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages }) });
       if (r.ok) return r;
       const j = await r.clone().json().catch(() => ({}));
-      if (r.status === 429) throw new Error(j.error?.message || "Free limit reached. Try again later, or add your OpenRouter key.");
+      if (r.status === 429) throw Object.assign(new Error(j.error?.message || "Free limit reached. Try again later, or use your own OpenRouter key."), { code: "BUSY" });
       if (![404, 405, 501, 503].includes(r.status)) throw new Error(j.error?.message || "Free chat error " + r.status);
       ownApi = false; // not deployed or not configured: use the public fallback
-    } catch (e) { if (e.name === "AbortError" || /limit|error/i.test(e.message) && !/fetch/i.test(e.message)) throw e; ownApi = false; }
+    } catch (e) { if (e.name === "AbortError" || e.code === "BUSY" || /error/i.test(e.message) && !/fetch/i.test(e.message)) throw e; ownApi = false; }
   }
   const r = await fetch(FREE_API, { method: "POST", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: "openai", messages, stream: true }) });
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
     const m = j.error?.message || j.error || "";
-    throw new Error(/limit|retry/i.test(m) ? "The free engine is busy (about 1 reply every 45 seconds). Wait a bit and try again, or add your OpenRouter key." : "The free engine is not available right now. Add your OpenRouter key to keep chatting.");
+    if (/limit|retry/i.test(m)) throw Object.assign(new Error("The free AI is busy right now. Try again in a minute, or use your own OpenRouter key."), { code: "BUSY" });
+    console.warn("[VODA] Free AI is not set up: deploy to Vercel and set GROQ_API_KEY (see README).");
+    throw Object.assign(new Error("The free AI isn't switched on for this site yet. You can still run it with your own OpenRouter key."), { code: "OFF" });
   }
   return r;
+}
+/* show an error inside a chat bubble or run card, with a way forward */
+function showRunError(el, e, retry) {
+  el.textContent = "";
+  const p = document.createElement("span"); p.textContent = e.message; el.append(p);
+  const row = document.createElement("span"); row.className = "err-btns";
+  const tryBtn = document.createElement("button"); tryBtn.type = "button"; tryBtn.className = "btn btn-ghost btn-sm"; tryBtn.textContent = "Try again";
+  tryBtn.onclick = () => { row.remove(); retry(); };
+  row.append(tryBtn);
+  if (!getKey()) {
+    const keyBtn = document.createElement("button"); keyBtn.type = "button"; keyBtn.className = "btn btn-dark btn-sm"; keyBtn.textContent = "Use my OpenRouter key";
+    keyBtn.onclick = () => { if (askKey()) { row.remove(); retry(); } };
+    const get = document.createElement("a"); get.className = "link small"; get.href = "https://openrouter.ai/keys"; get.target = "_blank"; get.rel = "noopener"; get.textContent = "Get a key →";
+    row.append(keyBtn, get);
+  }
+  el.append(row);
 }
 function askKey() {
   const k = prompt("Paste your OpenRouter API key (sk-or-…).\nIt is stored only in this browser and sent only to openrouter.ai.", "");
@@ -280,7 +299,12 @@ async function sendChat(text) {
   try {
     const { text: out } = await stream({ model: $("#chatModel").value, messages: [{ role: "system", content: "You are VODA, a friendly, concise assistant on the VODA network (Robinhood Chain). Keep answers short." }, ...chatHist], signal: chatAbort.signal, onText: (t) => { bot.textContent = t; $("#chatBody").scrollTop = 1e9; } });
     chatHist.push({ role: "assistant", content: out });
-  } catch (e) { bot.className = "msg sys"; bot.textContent = "Error: " + e.message; chatHist.pop(); }
+  } catch (e) {
+    chatHist.pop();
+    bot.className = "msg sys";
+    if (e.name === "AbortError") bot.textContent = "Stopped.";
+    else showRunError(bot, e, () => { bot.previousElementSibling?.remove(); bot.remove(); chatAbort = null; sendChat(text); });
+  }
   chatAbort = null;
 }
 $("#chatForm").onsubmit = (e) => { e.preventDefault(); const v = $("#chatIn").value; $("#chatIn").value = ""; sendChat(v); };
@@ -400,7 +424,11 @@ async function runTask(q) {
     const run = { q, a: text, model: engineFor(a.model), t: Date.now(), day: today(), cost: usage?.cost || 0, tokens: usage?.total_tokens || 0 };
     saveAgents(agents().map((x) => (x.id === a.id ? { ...x, runs: [run, ...(x.runs || [])].slice(0, 50) } : x)));
     renderRuns(agents().find((x) => x.id === a.id)); updatePreview(agents().find((x) => x.id === a.id));
-  } catch (e) { $(".a", box).textContent = e.name === "AbortError" ? "Stopped." : "Error: " + e.message; }
+  } catch (e) {
+    $(".meta", box).textContent = (e.name === "AbortError" ? "stopped" : "not run") + " · " + engineFor(a.model);
+    if (e.name === "AbortError") $(".a", box).textContent = "Stopped.";
+    else { box.classList.add("failed"); showRunError($(".a", box), e, () => { box.remove(); runTask(q); }); }
+  }
   $("#runBtn").disabled = false; $("#stopBtn").hidden = true; runAbort = null;
 }
 $("#taskForm").onsubmit = (e) => { e.preventDefault(); const q = $("#taskIn").value.trim(); if (q) { $("#taskIn").value = ""; runTask(q); } };

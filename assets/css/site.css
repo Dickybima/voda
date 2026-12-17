@@ -511,3 +511,7 @@ footer .tagline { color: var(--muted); font-size: .9rem; margin-top: .6rem; }
 img.st-ic { background: #fff; padding: 2px; }
 .lab-ic:not(img), .st-ic:not(img) { background: linear-gradient(135deg, #59648a, #2a3150); }
 .wm-item img { background: #fff; border: 1px solid var(--line2); }
+.err-btns { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; margin-top: .6rem; }
+.run .err-btns { justify-content: flex-start; }
+.run.failed { border-color: #f0b42966; background: color-mix(in srgb, #f0b429 6%, var(--surface)); }
+.run.failed .a { color: var(--body); }
