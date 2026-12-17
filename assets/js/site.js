@@ -1,6 +1,7 @@
 /* VODA — site logic. No build step, no dependencies. */
 const CONFIG = {
   token: { symbol: "VODA", address: "" }, // fill in the $VODA contract address once deployed
+  social: { x: "" }, // e.g. "https://x.com/yourhandle" — the X buttons stay hidden until this is set
   chain: { idHex: "0x1237", id: 4663, name: "Robinhood Chain", rpc: "https://rpc.mainnet.chain.robinhood.com", explorer: "https://robinhoodchain.blockscout.com" },
   openrouter: "https://openrouter.ai/api/v1",
 };
@@ -51,6 +52,9 @@ function makeBubbles(el, n) {
 makeBubbles($("#bubbles"), 26); makeBubbles($("#bubbles2"), 14);
 const LINES = ["gm. need an agent?", "ship it, anon.", "my agents never sleep.", "0% on top. no cap.", "click me again 👀", "water finds a way."];
 let li = 0;
+/* social links: hidden until configured */
+if (CONFIG.social.x) $$(".x-link").forEach((a) => { a.href = CONFIG.social.x; a.hidden = false; a.closest(".x-item")?.removeAttribute("hidden"); });
+
 /* token CA */
 $$(".caFull").forEach((e) => (e.textContent = CONFIG.token.address || "TBA"));
 if (CONFIG.token.address) $$(".caLink").forEach((a) => (a.href = `${CONFIG.chain.explorer}/token/${CONFIG.token.address}`));

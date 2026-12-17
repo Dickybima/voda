@@ -533,3 +533,30 @@ img.st-ic { background: #fff; padding: 2px; }
 .md th, .md td { border: 1px solid var(--line); padding: .35em .55em; text-align: left; vertical-align: top; }
 .md th { background: var(--tile); font-weight: 600; }
 .msg.me.md, .msg.me { white-space: pre-wrap; }
+
+/* ---------- keep grid columns inside the screen on phones ---------- */
+.split > *, .net > *, .part > *, .faq > *, .feat > *, .priv-grid > *, .stats > * { min-width: 0; }
+.inp, select.inp { min-width: 0; max-width: 100%; }
+@media (max-width: 560px) {
+  .panel { padding: 18px; }
+  .steps { flex-wrap: wrap; }
+  .steps button { flex: 1 1 45%; padding: .45rem .5rem; }
+  .seg span { padding: .35rem .65rem; }
+  .pub { flex-wrap: wrap; }
+  .pub-form { flex-wrap: wrap; }
+  .pv-name { font-size: 1.3rem; }
+  .kv { flex-wrap: wrap; }
+  .kv span:last-child { text-align: left; }
+  .net .big { font-size: 3rem; }
+  .ca code { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.wallet-ic { display: none; }
+@media (max-width: 1080px) { .wallet-ic { display: block; } .wallet .dot:not(.on) { display: none; } }
+@media (max-width: 560px) {
+  .sec { padding-top: 64px; padding-bottom: 64px; }
+  .models-head { padding-top: 64px; }
+  .models-foot { padding-bottom: 64px; }
+  .feat > .txt, .feat.rev > .txt { padding-top: 56px; padding-bottom: 40px; }
+  .priv { padding-top: 64px; padding-bottom: 64px; }
+  .priv-head { margin-bottom: 36px; }
+}
