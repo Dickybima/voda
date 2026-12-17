@@ -515,3 +515,21 @@ img.st-ic { background: #fff; padding: 2px; }
 .run .err-btns { justify-content: flex-start; }
 .run.failed { border-color: #f0b42966; background: color-mix(in srgb, #f0b429 6%, var(--surface)); }
 .run.failed .a { color: var(--body); }
+
+/* ---------- formatted AI answers ---------- */
+.md { white-space: normal; }
+.md p { margin: 0 0 .55em; }
+.md p:last-child { margin-bottom: 0; }
+.md .md-h { font-weight: 600; color: var(--strong); margin-top: .7em; }
+.md ul, .md ol { margin: 0 0 .6em 1.2em; }
+.md li { margin: .15em 0; }
+.md hr { border: 0; border-top: 1px dashed var(--line); margin: .7em 0; }
+.md code { font-family: var(--f-mono); font-size: .85em; background: var(--chip); padding: .05em .35em; border-radius: 5px; }
+.md pre { background: var(--dark); color: #e4e8f8; padding: .7em .9em; border-radius: 8px; overflow: auto; margin: 0 0 .6em; }
+.md pre code { background: none; padding: 0; color: inherit; }
+.md a { color: var(--accent); text-decoration: underline; }
+.md-table { overflow-x: auto; margin: 0 0 .7em; }
+.md table { border-collapse: collapse; font-size: .9em; min-width: 100%; }
+.md th, .md td { border: 1px solid var(--line); padding: .35em .55em; text-align: left; vertical-align: top; }
+.md th { background: var(--tile); font-weight: 600; }
+.msg.me.md, .msg.me { white-space: pre-wrap; }

@@ -204,6 +204,7 @@ function fillModelSelects() {
 
 /* ---------------- AI engines: free (no key) or OpenRouter (your key) ---------------- */
 const FREE_ID = "voda-free";
+const FACTS = "Facts: Robinhood Chain is an Ethereum layer 2 network (chain ID 4663) with sub-second blocks; USDG is the Paxos dollar stablecoin on it. VODA is the open intelligence network built around Robinhood Chain: people launch AI agents, publish them, and anyone can run them. $VODA is its token. Never give financial advice.";
 const FREE_API = "https://text.pollinations.ai/openai"; // free, keyless, OpenAI-compatible
 const getKey = () => store.get("or_key", "");
 /* which model actually answers: without a key everything runs on the free engine */
@@ -285,6 +286,42 @@ async function stream({ model, messages, signal, onText }) {
   return { text: out, usage };
 }
 
+/* ---------------- tiny, safe markdown renderer for AI answers ---------------- */
+function mdInline(t) {
+  return esc(t)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function md(src) {
+  const lines = String(src).replace(/\r/g, "").split("\n"), out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^```/.test(l)) { const code = []; while (++i < lines.length && !/^```/.test(lines[i])) code.push(lines[i]); out.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`); continue; }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) { out.push("<hr>"); continue; }
+    const h = l.match(/^(#{1,6})\s+(.*)/); if (h) { out.push(`<p class="md-h">${mdInline(h[2])}</p>`); continue; }
+    if (/^\s*\|.*\|\s*$/.test(l)) {
+      const rows = []; while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]); i--;
+      const cells = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const body = rows.filter((r) => !/^\s*\|?\s*:?-{2,}/.test(r));
+      out.push(`<div class="md-table"><table>${body.map((r, k) => `<tr>${cells(r).map((c) => (k === 0 && rows.length > 1 && /-{2,}/.test(rows[1]) ? `<th>${mdInline(c)}</th>` : `<td>${mdInline(c)}</td>`)).join("")}</tr>`).join("")}</table></div>`);
+      continue;
+    }
+    if (/^\s*([-*+]|\d+[.)])\s+/.test(l)) {
+      const ordered = /^\s*\d/.test(l), items = [];
+      const same = ordered ? /^\s*\d+[.)]\s+/ : /^\s*[-*+]\s+/;
+      while (i < lines.length && same.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*+]|\d+[.)])\s+/, "")); i--;
+      out.push(`<${ordered ? "ol" : "ul"}>${items.map((x) => `<li>${mdInline(x)}</li>`).join("")}</${ordered ? "ol" : "ul"}>`);
+      continue;
+    }
+    if (!l.trim()) continue;
+    out.push(`<p>${mdInline(l)}</p>`);
+  }
+  return out.join("");
+}
+const setMd = (el, text) => { el.classList.add("md"); el.innerHTML = md(text); };
+
 /* ---------------- chat ---------------- */
 let chatHist = [], chatAbort = null;
 function chatMsg(cls, text) {
@@ -297,7 +334,7 @@ async function sendChat(text) {
   chatMsg("me", text); chatHist.push({ role: "user", content: text });
   const bot = chatMsg("ai", "…"); chatAbort = new AbortController();
   try {
-    const { text: out } = await stream({ model: $("#chatModel").value, messages: [{ role: "system", content: "You are VODA, a friendly, concise assistant on the VODA network (Robinhood Chain). Keep answers short." }, ...chatHist], signal: chatAbort.signal, onText: (t) => { bot.textContent = t; $("#chatBody").scrollTop = 1e9; } });
+    const { text: out } = await stream({ model: $("#chatModel").value, messages: [{ role: "system", content: "You are VODA, a friendly, concise assistant on the VODA network. Keep answers short. " + FACTS }, ...chatHist], signal: chatAbort.signal, onText: (t) => { setMd(bot, t); $("#chatBody").scrollTop = 1e9; } });
     chatHist.push({ role: "assistant", content: out });
   } catch (e) {
     chatHist.pop();
@@ -383,6 +420,7 @@ const saveAgents = (a) => { store.set("agents", a); renderNetwork(); };
 const today = () => new Date().toISOString().slice(0, 10);
 const runsToday = (a) => (a.runs || []).filter((r) => r.day === today()).length;
 const sysPrompt = (a) => `You are "${a.name}", an AI agent on the VODA network. Your job: ${a.job}
+${FACTS}
 Answer style: ${a.style}. Tone: ${a.tone}. Length: ${a.length}.${a.honest ? "\nIf you are not sure about something, say so plainly instead of guessing." : ""}`;
 
 wiz.onsubmit = async (e) => {
@@ -403,7 +441,7 @@ function showRunner() {
   updatePreview(a); renderRuns(a); renderPub(a);
 }
 function renderRuns(a) {
-  $("#runLog").innerHTML = (a.runs || []).slice(0, 8).map((r) => `<div class="run"><div class="q">${esc(r.q)}</div><div class="a">${esc(r.a)}</div><div class="meta">${esc(new Date(r.t).toLocaleString())}${r.model ? " · " + esc(r.model) : ""}${r.cost ? " · $" + r.cost.toFixed(5) : ""}${r.tokens ? " · " + r.tokens + " tokens" : ""}</div></div>`).join("") || `<p class="muted small">No runs yet.</p>`;
+  $("#runLog").innerHTML = (a.runs || []).slice(0, 8).map((r) => `<div class="run"><div class="q">${esc(r.q)}</div><div class="a md">${md(r.a)}</div><div class="meta">${esc(new Date(r.t).toLocaleString())}${r.model ? " · " + esc(r.model) : ""}${r.cost ? " · $" + r.cost.toFixed(5) : ""}${r.tokens ? " · " + r.tokens + " tokens" : ""}</div></div>`).join("") || `<p class="muted small">No runs yet.</p>`;
 }
 function renderPub(a) {
   $("#pubDot").classList.toggle("on", a.published);
@@ -420,7 +458,7 @@ async function runTask(q) {
   $("#runLog").querySelector("p")?.remove(); $("#runLog").prepend(box);
   $("#runBtn").disabled = true; $("#stopBtn").hidden = false; runAbort = new AbortController();
   try {
-    const { text, usage } = await stream({ model: a.model, messages: [{ role: "system", content: sysPrompt(a) }, { role: "user", content: q }], signal: runAbort.signal, onText: (t) => ($(".a", box).textContent = t) });
+    const { text, usage } = await stream({ model: a.model, messages: [{ role: "system", content: sysPrompt(a) }, { role: "user", content: q }], signal: runAbort.signal, onText: (t) => setMd($(".a", box), t) });
     const run = { q, a: text, model: engineFor(a.model), t: Date.now(), day: today(), cost: usage?.cost || 0, tokens: usage?.total_tokens || 0 };
     saveAgents(agents().map((x) => (x.id === a.id ? { ...x, runs: [run, ...(x.runs || [])].slice(0, 50) } : x)));
     renderRuns(agents().find((x) => x.id === a.id)); updatePreview(agents().find((x) => x.id === a.id));

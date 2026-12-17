@@ -31,7 +31,7 @@ async function pickGroqModel(key) {
   groqModelAt = Date.now();
   return groqModel;
 }
-const MAX_MESSAGES = 16, MAX_CHARS = 4000, MAX_TOKENS = 900, WINDOW_MS = 10 * 60 * 1000;
+const MAX_MESSAGES = 16, MAX_CHARS = 4000, MAX_TOKENS = 2500, WINDOW_MS = 10 * 60 * 1000;
 const hits = new Map(); // best-effort, per edge instance
 
 const json = (status, body, extra = {}) =>
@@ -75,7 +75,8 @@ export default async function handler(req) {
     const upstream = await fetch(p.url, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Title": "VODA" },
-      body: JSON.stringify({ model, messages, stream: true, max_tokens: MAX_TOKENS }),
+      // gpt-oss models think before answering: keep that short so answers come fast and are not cut off
+      body: JSON.stringify({ model, messages, stream: true, max_tokens: MAX_TOKENS, ...(/gpt-oss/.test(model) ? { reasoning_effort: "low" } : {}) }),
     }).catch(() => null);
     if (upstream?.ok) return new Response(upstream.body, { status: 200, headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Voda-Model": model, ...cors } });
     const err = upstream ? await upstream.json().catch(() => ({})) : {};
