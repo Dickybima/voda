@@ -115,10 +115,12 @@ async function loadModels() {
   const top = Object.entries(labs).sort((a, b) => b[1] - a[1]);
   $("#sLabs").textContent = top.length;
   $("#labsLine").textContent = `${n} models priced from ${top.length} labs, including`;
-  $("#labsGrid").innerHTML = top.slice(0, 10).map(([k, c]) => `<div class="lab"><span class="lab-ic">${esc(k[0])}</span>${esc(prettyLab(k))}<em>${c}</em></div>`).join("");
+  $("#labsGrid").innerHTML = top.slice(0, 10).map(([k, c]) => `<div class="lab">${labIcon(k)}${esc(prettyLab(k))}<em>${c}</em></div>`).join("");
   renderMarquee(); fillModelSelects(); renderStats();
 }
-const prettyLab = (k) => ({ openai: "OpenAI", "meta-llama": "Meta", anthropic: "Anthropic", google: "Google", qwen: "Qwen", deepseek: "DeepSeek", mistralai: "Mistral", "x-ai": "xAI", "z-ai": "Z.ai", moonshotai: "MoonshotAI", nvidia: "NVIDIA", microsoft: "Microsoft", amazon: "Amazon", cohere: "Cohere", minimax: "MiniMax" }[k] || k.replace(/(^|-)(\w)/g, (_, a, b) => (a ? " " : "") + b.toUpperCase()));
+const LAB_LOGOS = new Set(["01-ai", "ai21", "aion-labs", "alibaba", "allenai", "amazon", "anthropic", "arcee-ai", "baidu", "bytedance", "bytedance-seed", "cognitivecomputations", "cohere", "deepseek", "eleutherai", "fireworks", "google", "huggingfaceh4", "ibm-granite", "inclusionai", "inference-net", "liquid", "meta", "meta-llama", "microsoft", "minimax", "mistralai", "moonshotai", "morph", "nousresearch", "nvidia", "openai", "openrouter", "perceptron", "perplexity", "qwen", "reflection", "rekaai", "relace", "sakana", "stepfun", "tencent", "thudm", "typesafe", "upstage", "x-ai", "xiaomi", "z-ai"]);
+const labIcon = (k, cls = "lab-ic") => LAB_LOGOS.has(k) ? `<img class="${cls} lab-logo" src="assets/labs/${k}.svg" alt="" loading="lazy" />` : `<span class="${cls}">${esc(k[0])}</span>`;
+const prettyLab = (k) => ({ openai: "OpenAI", "meta-llama": "Meta", anthropic: "Anthropic", google: "Google", qwen: "Qwen", deepseek: "DeepSeek", mistralai: "Mistral", "x-ai": "xAI", "z-ai": "Z.ai", moonshotai: "MoonshotAI", nvidia: "NVIDIA", microsoft: "Microsoft", amazon: "Amazon", cohere: "Cohere", minimax: "MiniMax", meta: "Meta", openrouter: "OpenRouter", "aion-labs": "AionLabs", inclusionai: "inclusionAI", tencent: "Tencent", perplexity: "Perplexity", xiaomi: "Xiaomi", sakana: "Sakana AI", "bytedance-seed": "ByteDance Seed", bytedance: "ByteDance", stepfun: "StepFun", baidu: "Baidu", "ibm-granite": "IBM Granite", nousresearch: "Nous Research", rekaai: "Reka", "inference-net": "Inference.net", thinkingmachines: "Thinking Machines", cognitivecomputations: "Cognitive Computations" }[k] || k.replace(/(^|-)(\w)/g, (_, a, b) => (a ? " " : "") + b.toUpperCase()));
 
 let mTab = "cheap";
 function pickModels(tab) {
@@ -132,7 +134,7 @@ function pickModels(tab) {
 function mcard(m, i) {
   const badge = isFree(m) ? "Free" : (Date.now() / 1000 - m.created < 60 * 86400 ? "New" : "Open");
   return `<a class="mcard" href="https://openrouter.ai/${esc(m.id)}" target="_blank" rel="noopener">
-    <div class="top"><span class="lab-ic">${esc(lab(m.id)[0])}</span><span class="badge">${badge}</span></div>
+    <div class="top">${labIcon(lab(m.id))}<span class="badge">${badge}</span></div>
     <div class="lab-name">${esc(prettyLab(lab(m.id)))}</div>
     <div class="name">${esc(m.name.replace(/^[^:]+:\s*/, ""))}</div>
     <div class="price">${priceM(m.pricing.prompt)} in · ${priceM(m.pricing.completion)} out</div>
@@ -157,13 +159,13 @@ function renderStats() {
     const list = pickModels("cheap").slice(0, 6);
     el.innerHTML = `<h5>Models</h5><p>Cheapest paid models right now, price per 1M tokens.</p>
       <table class="st-table"><tr><th>Model</th><th class="n">Input</th><th class="n">Output</th></tr>
-      ${list.map((m) => `<tr><td>${esc(m.name.replace(/^[^:]+:\s*/, ""))}<br><small class="muted">${esc(prettyLab(lab(m.id)))} · ${ctx(m.context_length || 0)}</small></td><td class="n">${priceM(m.pricing.prompt)}</td><td class="n">${priceM(m.pricing.completion)}</td></tr>`).join("") || "<tr><td>Loading…</td></tr>"}</table>`;
+      ${list.map((m) => `<tr><td><span class="st-m">${labIcon(lab(m.id), "st-ic")}<span>${esc(m.name.replace(/^[^:]+:\s*/, ""))}<br><small class="muted">${esc(prettyLab(lab(m.id)))} · ${ctx(m.context_length || 0)}</small></span></span></td><td class="n">${priceM(m.pricing.prompt)}</td><td class="n">${priceM(m.pricing.completion)}</td></tr>`).join("") || "<tr><td>Loading…</td></tr>"}</table>`;
   } else if (stTab === "labs") {
     const labs = {}; MODELS.forEach((m) => { const k = lab(m.id); labs[k] = (labs[k] || 0) + 1; });
     const top = Object.entries(labs).sort((a, b) => b[1] - a[1]).slice(0, 7), max = top[0]?.[1] || 1;
     el.innerHTML = `<h5>Labs</h5><p>AI labs ranked by how many of their models are priced today.</p>
       <table class="st-table"><tr><th>Lab</th><th>Share</th><th class="n">Models</th></tr>
-      ${top.map(([k, c]) => `<tr><td>${esc(prettyLab(k))}</td><td><div style="height:6px;border-radius:4px;background:var(--grad);width:${(c / max) * 100}%"></div></td><td class="n">${c}</td></tr>`).join("")}</table>`;
+      ${top.map(([k, c]) => `<tr><td><span class="st-m">${labIcon(k, "st-ic")}${esc(prettyLab(k))}</span></td><td><div style="height:6px;border-radius:4px;background:var(--grad);width:${(c / max) * 100}%"></div></td><td class="n">${c}</td></tr>`).join("")}</table>`;
   } else {
     const mx = Math.max(1, ...chain.txs);
     el.innerHTML = `<h5>Robinhood Chain</h5><p>The chain VODA is built around. Block ${chain.block ? chain.block.toLocaleString("en-US") : "…"}.</p>
@@ -480,12 +482,13 @@ $("#mascot").onclick = () => { const s = $("#say"); s.textContent = LINES[li = (
 
 /* ---------------- wallet ---------------- */
 const KNOWN_WALLETS = [
-  { name: "MetaMask", rdns: "io.metamask", color: "#f6851b", url: "https://metamask.io/download/", deep: (u) => `https://metamask.app.link/dapp/${u.replace(/^https?:\/\//, "")}` },
-  { name: "Rabby Wallet", rdns: "io.rabby", color: "#7084ff", url: "https://rabby.io/" },
-  { name: "Coinbase Wallet", rdns: "com.coinbase.wallet", color: "#0052ff", url: "https://www.coinbase.com/wallet/downloads", deep: (u) => `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(u)}` },
-  { name: "OKX Wallet", rdns: "com.okex.wallet", color: "#111111", url: "https://www.okx.com/web3", deep: (u) => `okx://wallet/dapp/url?dappUrl=${encodeURIComponent(u)}` },
-  { name: "Trust Wallet", rdns: "com.trustwallet.app", color: "#3375bb", url: "https://trustwallet.com/download", deep: (u) => `https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(u)}` },
-  { name: "Rainbow", rdns: "me.rainbow", color: "#ff5ca0", url: "https://rainbow.me/download" },
+  { name: "MetaMask", icon: "assets/wallets/metamask.svg", rdns: "io.metamask", color: "#f6851b", url: "https://metamask.io/download/", deep: (u) => `https://metamask.app.link/dapp/${u.replace(/^https?:\/\//, "")}` },
+  { name: "Rabby Wallet", icon: "assets/wallets/rabby.svg", rdns: "io.rabby", color: "#7084ff", url: "https://rabby.io/" },
+  { name: "Coinbase Wallet", icon: "assets/wallets/coinbase.svg", rdns: "com.coinbase.wallet", color: "#0052ff", url: "https://www.coinbase.com/wallet/downloads", deep: (u) => `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(u)}` },
+  { name: "OKX Wallet", icon: "assets/wallets/okx.svg", rdns: "com.okex.wallet", color: "#111111", url: "https://www.okx.com/web3", deep: (u) => `okx://wallet/dapp/url?dappUrl=${encodeURIComponent(u)}` },
+  { name: "Trust Wallet", icon: "assets/wallets/trust.svg", rdns: "com.trustwallet.app", color: "#3375bb", url: "https://trustwallet.com/download", deep: (u) => `https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(u)}` },
+  { name: "Phantom", icon: "assets/wallets/phantom.svg", rdns: "app.phantom", color: "#ab9ff2", url: "https://phantom.com/download", deep: (u) => `https://phantom.app/ul/browse/${encodeURIComponent(u)}?ref=${encodeURIComponent(u)}` },
+  { name: "Rainbow", icon: "assets/wallets/rainbow.svg", rdns: "me.rainbow", color: "#ff5ca0", url: "https://rainbow.me/download" },
 ];
 const detected = new Map(); // rdns -> { info, provider }
 addEventListener("eip6963:announceProvider", (e) => { detected.set(e.detail.info.rdns, e.detail); if (!$("#walletModal").hidden && !wallet) renderWalletModal(); });
@@ -496,7 +499,7 @@ const isMobile = matchMedia("(max-width: 860px)").matches || /Android|iPhone|iPa
 
 function walletOptions() {
   const list = [...detected.values()].map((d) => ({ name: d.info.name, icon: d.info.icon, rdns: d.info.rdns, provider: d.provider, installed: true }));
-  if (!list.length && window.ethereum) list.push({ name: ethereum.isMetaMask ? "MetaMask" : "Browser wallet", rdns: "injected", provider: window.ethereum, installed: true });
+  if (!list.length && window.ethereum) list.push({ name: ethereum.isMetaMask ? "MetaMask" : "Browser wallet", icon: ethereum.isMetaMask ? "assets/wallets/metamask.svg" : "", rdns: "injected", provider: window.ethereum, installed: true });
   const others = KNOWN_WALLETS.filter((k) => !list.some((d) => d.rdns === k.rdns || d.name === k.name)).map((k) => ({ ...k, installed: false }));
   return { list, others };
 }
@@ -508,7 +511,7 @@ function renderWalletModal() {
     $("#wmTitle").textContent = "Your wallet";
     const wrong = wChain && wChain !== CONFIG.chain.id;
     body.innerHTML = `
-      <div class="wm-acct">${wIcon ? `<img src="${esc(wIcon)}" alt="" style="width:44px;height:44px;margin:0 auto;border-radius:12px" />` : `<span class="wm-ic" style="margin:0 auto;width:44px;height:44px;background:var(--grad)">V</span>`}
+      <div class="wm-acct">${wIcon ? `<img src="${esc(wIcon)}" alt="" style="width:44px;height:44px;margin:0 auto;border-radius:12px" />` : `<img src="assets/voda.png" alt="" style="width:56px;margin:0 auto" />`}
         <div class="addr">${esc(wallet)}</div><small class="muted">${esc(wName)} · ${wrong ? "chain " + wChain : CONFIG.chain.name}</small></div>
       ${wrong ? `<div class="wm-warn">You are on another network.<button class="btn btn-dark btn-sm" id="wmSwitch">Switch to ${esc(CONFIG.chain.name)}</button></div>` : ""}
       <div class="wm-bals"><div><span>ETH</span><b>${wBal.eth ?? "…"}</b></div><div><span>${esc(CONFIG.token.symbol)}</span><b>${CONFIG.token.address ? wBal.token ?? "…" : "TBA"}</b></div></div>

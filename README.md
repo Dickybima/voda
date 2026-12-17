@@ -36,3 +36,7 @@ node gateway/voda-gateway.js start
 Endpoint OpenAI-compatible di `http://127.0.0.1:8377/v1`. Config di `~/.voda/config.json` (mode 600), log biaya di `~/.voda/usage.jsonl` (`node gateway/voda-gateway.js usage`).
 
 Font: Geist, Geist Mono, Geist Pixel (SIL Open Font License, lihat `assets/fonts/OFL-Geist.txt`).
+
+Logo lab AI: [@lobehub/icons-static-svg](https://www.npmjs.com/package/@lobehub/icons-static-svg) (MIT), di `assets/labs/`.
+Logo wallet: [@web3icons/core](https://www.npmjs.com/package/@web3icons/core) (MIT), di `assets/wallets/`.
+Semua logo adalah merek dagang pemiliknya, dipakai hanya untuk menandai model/wallet masing-masing.

@@ -501,3 +501,13 @@ footer .tagline { color: var(--muted); font-size: .9rem; margin-top: .6rem; }
 .wm-warn { background: #f0b42922; color: #9a6b00; border-radius: 10px; padding: 8px 10px; font-size: .82rem; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 [data-theme="dark"] .wm-warn { color: #f0c560; }
 @media (max-width: 1080px) { .wallet #walletTxt { display: none; } .wallet { padding: .45rem .6rem; } }
+
+/* ---------- real logos ---------- */
+.lab-logo { background: #fff; padding: 3px; object-fit: contain; border: 1px solid #0f14301a; }
+.lab .lab-logo { width: 26px; height: 26px; border-radius: 7px; }
+.mcard .lab-logo { width: 28px; height: 28px; border-radius: 7px; padding: 4px; }
+.st-m { display: flex; align-items: center; gap: .5rem; }
+.st-ic { width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0; display: grid; place-items: center; font-size: .65rem; font-weight: 700; color: #fff; background: var(--grad); text-transform: uppercase; }
+img.st-ic { background: #fff; padding: 2px; }
+.lab-ic:not(img), .st-ic:not(img) { background: linear-gradient(135deg, #59648a, #2a3150); }
+.wm-item img { background: #fff; border: 1px solid var(--line2); }
