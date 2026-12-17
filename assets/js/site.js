@@ -54,6 +54,7 @@ let li = 0;
 /* token CA */
 $$(".caFull").forEach((e) => (e.textContent = CONFIG.token.address || "TBA"));
 if (CONFIG.token.address) $$(".caLink").forEach((a) => (a.href = `${CONFIG.chain.explorer}/token/${CONFIG.token.address}`));
+else $$(".caLink").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); toast("Contract address coming soon"); }));
 $$(".copyCa").forEach((b) => (b.onclick = () => {
   if (!CONFIG.token.address) return toast("Contract address coming soon");
   navigator.clipboard.writeText(CONFIG.token.address).then(() => toast("Address copied"));
@@ -61,8 +62,19 @@ $$(".copyCa").forEach((b) => (b.onclick = () => {
 
 /* PWA-ish install */
 let deferred = null;
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; });
-const install = () => deferred ? deferred.prompt() : toast("Use your browser menu → Install / Add to Home Screen");
+addEventListener("appinstalled", () => { deferred = null; toast("VODA is installed. Open it from your apps."); });
+const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+async function install() {
+  if (installed()) return toast("You are already using the VODA app.");
+  if (deferred) { deferred.prompt(); const { outcome } = await deferred.userChoice; if (outcome === "accepted") deferred = null; return; }
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua)) return toast("On iPhone: tap Share, then “Add to Home Screen”.");
+  if (/Firefox/.test(ua)) return toast("Firefox can't install sites. Open VODA in Chrome or Edge to install it.");
+  if (/Safari/.test(ua) && !/Chrome|Chromium|Edg/.test(ua)) return toast("In Safari: File → Add to Dock.");
+  toast("Click the install icon in the address bar, or browser menu → Install VODA.");
+}
 $("#installBtn").onclick = install; $("#installBtn2").onclick = install;
 
 /* ---------------- chain data ---------------- */
