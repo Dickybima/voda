@@ -502,8 +502,8 @@ $$("img.eyes").forEach((img, i) => {
   $(".hero").addEventListener("pointermove", (e) => {
     const r = m.getBoundingClientRect(), cx = r.left + r.width * 0.55;
     const t = Math.max(-1, Math.min(0, (e.clientX - cx) / (r.width * 1.2)));
-    m.classList.add("track"); m.style.setProperty("--lx", (t * 12).toFixed(2) + "cqw");
-    clearTimeout(idle); idle = setTimeout(() => m.classList.remove("track"), 1800);
+    m.classList.add("following"); m.style.setProperty("--lx", (t * 12).toFixed(2) + "cqw");
+    clearTimeout(idle); idle = setTimeout(() => m.classList.remove("following"), 1800);
   });
 })();
 $("#mascot").onclick = () => { const s = $("#say"); s.textContent = LINES[li = (li + 1) % LINES.length]; s.style.animation = "none"; s.offsetHeight; s.style.animation = ""; };
