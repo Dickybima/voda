@@ -193,13 +193,41 @@ function fillModelSelects() {
   sel.value = cur && ids.includes(cur) ? cur : tierModel(wiz.elements.tier?.value || "balanced");
   const free = MODELS.filter(isFree).map((m) => m.id);
   const chatIds = [...new Set([...free.slice(0, 12), tierModel("fast"), tierModel("balanced"), tierModel("deep")])];
-  $("#chatModel").innerHTML = chatIds.map((id) => `<option value="${esc(id)}">${esc(id)}${free.includes(id) ? " (free)" : ""}</option>`).join("");
-  $("#chatModel").value = store.get("chat_model", chatIds[0]) || chatIds[0];
+  $("#chatModel").innerHTML = `<option value="${FREE_ID}">VODA Free · no key needed</option>` + chatIds.map((id) => `<option value="${esc(id)}">${esc(id)}${free.includes(id) ? " (free)" : ""} · key</option>`).join("");
+  const saved = store.get("chat_model", FREE_ID);
+  $("#chatModel").value = [FREE_ID, ...chatIds].includes(saved) ? saved : FREE_ID;
+  sel.insertAdjacentHTML("afterbegin", `<option value="${FREE_ID}">${FREE_ID} (free, no key needed)</option>`);
+  if (!getKey() && !cur) sel.value = FREE_ID;
   updatePreview();
 }
 
-/* ---------------- OpenRouter key + streaming ---------------- */
+/* ---------------- AI engines: free (no key) or OpenRouter (your key) ---------------- */
+const FREE_ID = "voda-free";
+const FREE_API = "https://text.pollinations.ai/openai"; // free, keyless, OpenAI-compatible
 const getKey = () => store.get("or_key", "");
+/* which model actually answers: without a key everything runs on the free engine */
+const engineFor = (model) => (getKey() ? model : FREE_ID);
+/* free engine: the site's own /api/chat (owner's key, server side), else the public keyless fallback */
+let ownApi = true;
+async function freeFetch(messages, signal) {
+  if (ownApi) {
+    try {
+      const r = await fetch("/api/chat", { method: "POST", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages }) });
+      if (r.ok) return r;
+      const j = await r.clone().json().catch(() => ({}));
+      if (r.status === 429) throw new Error(j.error?.message || "Free limit reached. Try again later, or add your OpenRouter key.");
+      if (![404, 405, 501, 503].includes(r.status)) throw new Error(j.error?.message || "Free chat error " + r.status);
+      ownApi = false; // not deployed or not configured: use the public fallback
+    } catch (e) { if (e.name === "AbortError" || /limit|error/i.test(e.message) && !/fetch/i.test(e.message)) throw e; ownApi = false; }
+  }
+  const r = await fetch(FREE_API, { method: "POST", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: "openai", messages, stream: true }) });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    const m = j.error?.message || j.error || "";
+    throw new Error(/limit|retry/i.test(m) ? "The free engine is busy (about 1 reply every 45 seconds). Wait a bit and try again, or add your OpenRouter key." : "The free engine is not available right now. Add your OpenRouter key to keep chatting.");
+  }
+  return r;
+}
 function askKey() {
   const k = prompt("Paste your OpenRouter API key (sk-or-…).\nIt is stored only in this browser and sent only to openrouter.ai.", "");
   if (k === null) return false;
@@ -208,15 +236,17 @@ function askKey() {
 }
 function renderKeyState() {
   const k = getKey();
-  $("#keyBtn").textContent = k ? "Disconnect" : "Connect";
-  $("#chatKeyState").textContent = k ? `key …${k.slice(-4)}` : "";
-  $("#chatIn").placeholder = k ? "Message" : "Message (connect OpenRouter first)";
-  $("#keyHint").innerHTML = k ? `Runs through your OpenRouter key …${esc(k.slice(-4))}.` : `You will be asked for your OpenRouter key when you launch. <a class="link" href="https://openrouter.ai/keys" target="_blank" rel="noopener">Get one →</a>`;
+    $("#keyBtn").textContent = k ? "Disconnect key" : "Use my OpenRouter key";
+  $("#chatKeyState").textContent = k ? `key …${k.slice(-4)}` : "free mode";
+  $("#chatIn").placeholder = "Message";
+  if (typeof wiz !== "undefined") updatePreview();
+  $("#keyHint").innerHTML = k ? `Runs through your OpenRouter key …${esc(k.slice(-4))}.` : `Runs free on ${FREE_ID}, no key needed. To use the model you picked, <a class="link" href="https://openrouter.ai/keys" target="_blank" rel="noopener">add an OpenRouter key</a> in the chat.`;
 }
 $("#keyBtn").onclick = () => { if (getKey()) { store.set("or_key", ""); renderKeyState(); toast("Disconnected"); } else askKey(); };
 
 async function stream({ model, messages, signal, onText }) {
-  const res = await fetch(CONFIG.openrouter + "/chat/completions", {
+  const free = engineFor(model) === FREE_ID;
+  const res = free ? await freeFetch(messages, signal) : await fetch(CONFIG.openrouter + "/chat/completions", {
     method: "POST", signal,
     headers: { Authorization: "Bearer " + getKey(), "Content-Type": "application/json", "X-Title": "VODA" },
     body: JSON.stringify({ model, messages, stream: true, usage: { include: true } }),
@@ -245,7 +275,6 @@ function chatMsg(cls, text) {
 }
 async function sendChat(text) {
   if (!text.trim() || chatAbort) return;
-  if (!getKey() && !askKey()) return;
   chatMsg("me", text); chatHist.push({ role: "user", content: text });
   const bot = chatMsg("ai", "…"); chatAbort = new AbortController();
   try {
@@ -257,7 +286,7 @@ async function sendChat(text) {
 $("#chatForm").onsubmit = (e) => { e.preventDefault(); const v = $("#chatIn").value; $("#chatIn").value = ""; sendChat(v); };
 $$(".sugg button").forEach((b) => (b.onclick = () => sendChat(b.textContent)));
 $("#chatModel").onchange = (e) => store.set("chat_model", e.target.value);
-$("#startChat").onclick = () => { $("#chatIn").focus(); if (!getKey()) askKey(); };
+$("#startChat").onclick = () => $("#chatIn").focus();
 
 /* ---------------- agent wizard ---------------- */
 const TEMPLATES = {
@@ -299,7 +328,7 @@ function updatePreview(a) {
   $("#pvName").textContent = d.name || "agent";
   $("#pvRole").textContent = d.role;
   $("#pvJob").textContent = d.job;
-  $("#pvBrain").textContent = (d.model || "—") + " · OpenRouter";
+  $("#pvBrain").textContent = engineFor(d.model) === FREE_ID ? "VODA Free · no key" : (d.model || "—") + " · OpenRouter";
   $("#pvStyle").textContent = `${d.style}, ${String(d.tone).toLowerCase()}`;
   $("#pvLen").textContent = d.length;
   $("#pvLimit").textContent = `${d.limit} runs a day`;
@@ -350,7 +379,7 @@ function showRunner() {
   updatePreview(a); renderRuns(a); renderPub(a);
 }
 function renderRuns(a) {
-  $("#runLog").innerHTML = (a.runs || []).slice(0, 8).map((r) => `<div class="run"><div class="q">${esc(r.q)}</div><div class="a">${esc(r.a)}</div><div class="meta">${esc(new Date(r.t).toLocaleString())}${r.cost ? " · $" + r.cost.toFixed(5) : ""}${r.tokens ? " · " + r.tokens + " tokens" : ""}</div></div>`).join("") || `<p class="muted small">No runs yet.</p>`;
+  $("#runLog").innerHTML = (a.runs || []).slice(0, 8).map((r) => `<div class="run"><div class="q">${esc(r.q)}</div><div class="a">${esc(r.a)}</div><div class="meta">${esc(new Date(r.t).toLocaleString())}${r.model ? " · " + esc(r.model) : ""}${r.cost ? " · $" + r.cost.toFixed(5) : ""}${r.tokens ? " · " + r.tokens + " tokens" : ""}</div></div>`).join("") || `<p class="muted small">No runs yet.</p>`;
 }
 function renderPub(a) {
   $("#pubDot").classList.toggle("on", a.published);
@@ -362,14 +391,13 @@ async function runTask(q) {
   const a = agents().find((x) => x.id === currentId);
   if (!a) return;
   if (runsToday(a) >= a.limit) return toast(`Daily limit reached (${a.limit}). Resets at midnight UTC.`);
-  if (!getKey() && !askKey()) return;
   const box = document.createElement("div"); box.className = "run";
-  box.innerHTML = `<div class="q">${esc(q)}</div><div class="a">…</div><div class="meta">running on ${esc(a.model)}</div>`;
+  box.innerHTML = `<div class="q">${esc(q)}</div><div class="a">…</div><div class="meta">running on ${esc(engineFor(a.model))}</div>`;
   $("#runLog").querySelector("p")?.remove(); $("#runLog").prepend(box);
   $("#runBtn").disabled = true; $("#stopBtn").hidden = false; runAbort = new AbortController();
   try {
     const { text, usage } = await stream({ model: a.model, messages: [{ role: "system", content: sysPrompt(a) }, { role: "user", content: q }], signal: runAbort.signal, onText: (t) => ($(".a", box).textContent = t) });
-    const run = { q, a: text, t: Date.now(), day: today(), cost: usage?.cost || 0, tokens: usage?.total_tokens || 0 };
+    const run = { q, a: text, model: engineFor(a.model), t: Date.now(), day: today(), cost: usage?.cost || 0, tokens: usage?.total_tokens || 0 };
     saveAgents(agents().map((x) => (x.id === a.id ? { ...x, runs: [run, ...(x.runs || [])].slice(0, 50) } : x)));
     renderRuns(agents().find((x) => x.id === a.id)); updatePreview(agents().find((x) => x.id === a.id));
   } catch (e) { $(".a", box).textContent = e.name === "AbortError" ? "Stopped." : "Error: " + e.message; }
