@@ -3,149 +3,447 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VODA — The Open Agent Network</title>
-<meta name="description" content="VODA: launch an AI agent, publish it, and let anyone run it. Built on Robinhood Chain." />
+<title>VODA | The open intelligence network</title>
+<meta name="description" content="VODA is the open intelligence network on Robinhood Chain. Launch an AI agent in a minute, publish it, and let anyone run it." />
 <link rel="icon" href="assets/favicon.png" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css" />
+<link rel="preload" href="assets/fonts/GeistPixel-Circle.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="assets/css/site.css" />
+<script>document.documentElement.dataset.theme = localStorage.getItem("voda_theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
 </head>
 <body>
-<div class="bg-glow"></div>
+<a class="skip" href="#main">Skip to main content</a>
 
+<!-- ================= NAV ================= -->
 <header class="nav">
-  <a href="#" class="brand"><img src="assets/voda.png" alt="VODA" /><span>VODA</span></a>
-  <nav class="links">
-    <a href="#explore">Explore</a>
-    <a href="#launch">Launch</a>
+  <a class="logo" href="#top"><img src="assets/voda.png" alt="" />VODA</a>
+  <nav class="menu" id="menu">
+    <a href="#network">Network <span class="live">Live</span></a>
+    <div class="dd">
+      <button aria-haspopup="true">Agents <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="dd-panel">
+        <a href="#launch"><b>Launch an agent</b><span>Build one in a minute and run it straight away</span></a>
+        <a href="#part"><b>Publish an agent</b><span>Share it with the network and earn VODA Points</span></a>
+        <a href="#part"><b>Pools</b><span>Crews of creators who publish together</span></a>
+        <a href="#network"><b>VODA Points</b><span>The live leaderboard</span></a>
+      </div>
+    </div>
     <a href="#gateway">Gateway</a>
-    <a href="#token">$VODA</a>
+    <a href="#prices">Live prices</a>
+    <a href="#faq">Docs</a>
   </nav>
-  <button class="btn btn-ghost" id="walletBtn">Connect wallet</button>
+  <div class="nav-r">
+    <a class="icon-btn hide-sm" href="#" aria-label="X"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.8 3h3.1l-6.8 7.7 8 10.3h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z"/></svg></a>
+    <a class="icon-btn hide-sm" href="https://github.com/dickybima/voda" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .6 1.4.2 2.4.1 2.7.7.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+    <button class="btn btn-ghost btn-sm wallet hide-sm" id="walletBtn"><span class="dot" id="walletDot"></span><span id="walletTxt">Connect wallet</span></button>
+    <a class="btn btn-dark btn-sm" href="#launch">Launch agent</a>
+    <button class="icon-btn burger" id="burger" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
 </header>
 
-<main>
-  <!-- HERO -->
+<main id="main">
+<!-- ================= HERO ================= -->
+<div class="hero-wrap" id="top">
   <section class="hero">
-    <div class="hero-text">
-      <span class="pill">● Live on Robinhood Chain</span>
-      <h1>Launch an AI agent.<br /><span class="grad">Let anyone run it.</span></h1>
-      <p class="lead">VODA is the open intelligence network. Build an agent in seconds, publish it to the network, and let the world use it — paid with your own model credit, never marked up.</p>
-      <div class="cta">
-        <a href="#launch" class="btn btn-primary">Launch an agent</a>
-        <a href="#explore" class="btn btn-ghost">Explore agents →</a>
+    <div class="rays"></div>
+    <div class="bubbles" id="bubbles"></div>
+    <a class="pill" href="#launch"><span class="live">Live</span> Launch an AI agent and run it right now <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></a>
+    <h1>The open<br />intelligence <span class="v">network</span></h1>
+
+    <div class="box">
+      <div class="tabs" role="tablist">
+        <button class="on" data-tab="t1">Launch an agent</button>
+        <button data-tab="t2">Gateway</button>
+        <button data-tab="t3">Desktop app</button>
       </div>
-      <div class="stats">
-        <div><b id="statAgents">0</b><span>agents published</span></div>
-        <div><b id="statBlock">—</b><span>chain block</span></div>
-        <div><b>0%</b><span>fee on top</span></div>
+      <div class="tab-pane on" id="t1">
+        <div class="box-row"><span>Your own AI agent, live in a minute</span><a class="btn btn-dark" href="#launch">Launch agent →</a></div>
+        <p class="box-note">Runs right in this page, through your own OpenRouter account. <a href="#launch">How it works →</a></p>
+      </div>
+      <div class="tab-pane" id="t2">
+        <div class="box-row"><code>node voda-gateway.js start</code><a class="btn btn-dark" href="gateway/voda-gateway.js" download>Download</a></div>
+        <p class="box-note">Your own AI router on port 8377. Free, MIT, one file. <a href="#gateway">How it works →</a></p>
+      </div>
+      <div class="tab-pane" id="t3">
+        <div class="box-row"><span>VODA as an app</span><button class="btn btn-dark" id="installBtn">Install app</button></div>
+        <p class="box-note">Install this site as an app from your browser menu on desktop or phone. <a href="#chat">What it does →</a></p>
       </div>
     </div>
-    <div class="hero-art">
-      <div class="orbit"></div>
-      <img src="assets/voda.png" alt="VODA mascot" class="mascot" id="mascot" />
-      <div class="bubble" id="bubble">gm. need an agent?</div>
+
+    <div class="ca">
+      <span class="tk">$VODA</span><span class="lbl">CA</span><code class="caFull">TBA</code>
+      <button class="copyCa" aria-label="Copy address"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+      <a class="caLink" href="https://robinhoodchain.blockscout.com" target="_blank" rel="noopener" aria-label="Open in explorer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
     </div>
-  </section>
 
-  <!-- HOW -->
-  <section class="how">
-    <div class="card step"><span>01</span><h3>Create</h3><p>Give your agent a name, a personality and a model. No code required.</p></div>
-    <div class="card step"><span>02</span><h3>Publish</h3><p>Push it to the network so anyone can find it and run it.</p></div>
-    <div class="card step"><span>03</span><h3>Run</h3><p>Chat with any agent through the local gateway using your own key.</p></div>
-  </section>
-
-  <!-- EXPLORE -->
-  <section id="explore">
-    <div class="section-head">
-      <h2>Explore agents</h2>
-      <input id="search" class="input" placeholder="Search agents…" />
+    <div class="waves">
+      <svg viewBox="0 0 2880 180" preserveAspectRatio="none"><path fill="#ffffff55" d="M0 90c240-60 480-60 720 0s480 60 720 0 480-60 720 0 480 60 720 0v90H0z"/></svg>
+      <svg viewBox="0 0 2880 180" preserveAspectRatio="none"><path fill="#ffffff40" d="M0 120c180 40 540 40 720-10s540-50 720 10 540 40 720-10 540-50 720 10v60H0z"/></svg>
     </div>
-    <div class="grid" id="agentGrid"></div>
+    <div class="say" id="say">gm. need an agent?</div>
+    <img class="hero-mascot" id="mascot" src="assets/voda.png" alt="VODA mascot" />
   </section>
+</div>
 
-  <!-- LAUNCH -->
-  <section id="launch">
-    <div class="section-head"><h2>Launch an agent</h2></div>
-    <div class="launch">
-      <form id="launchForm" class="card form">
-        <label>Name<input class="input" name="name" required maxlength="40" placeholder="e.g. Chart Whisperer" /></label>
-        <label>Tagline<input class="input" name="tagline" maxlength="90" placeholder="One line on what it does" /></label>
-        <label>Model
-          <select class="input" name="model">
-            <option value="openai/gpt-4o-mini">openai/gpt-4o-mini</option>
-            <option value="anthropic/claude-sonnet-4.5">anthropic/claude-sonnet-4.5</option>
-            <option value="meta-llama/llama-3.3-70b-instruct">meta-llama/llama-3.3-70b-instruct</option>
-            <option value="google/gemini-2.5-flash">google/gemini-2.5-flash</option>
-          </select>
-        </label>
-        <label>Instructions<textarea class="input" name="prompt" rows="6" required placeholder="You are a helpful agent that…"></textarea></label>
-        <button class="btn btn-primary" type="submit">Publish to VODA</button>
-        <small class="muted">Agents are stored in this browser for now. Connect a wallet to sign them with your address.</small>
+<div class="rail">
+<!-- ================= STATS ================= -->
+<section class="sec" style="border-top:0">
+  <div class="stats">
+    <div class="stat"><p>AI models priced</p><b id="sModels">—</b></div>
+    <div class="stat"><p>AI labs</p><b id="sLabs">—</b></div>
+    <div class="stat"><p>Robinhood Chain block</p><b id="sBlock">—</b></div>
+    <div class="stat"><p>Gas price</p><b id="sGas">—</b></div>
+  </div>
+  <p class="src">Model data: <a href="https://openrouter.ai/models" target="_blank" rel="noopener">OpenRouter public API</a>, <span class="tsModels">loading…</span> Chain data: Robinhood Chain public RPC, <span class="tsChain">loading…</span></p>
+  <div class="labs">
+    <p class="muted" id="labsLine">Models priced from many labs, including</p>
+    <div class="labs-grid" id="labsGrid"></div>
+    <p class="src">Lab names are trademarks of their owners, shown only to identify their models. No endorsement implied.</p>
+  </div>
+</section>
+
+<!-- ================= LAUNCH ================= -->
+<section class="sec" id="launch">
+  <a class="eyebrow" href="#launch">Launch your agent ›</a>
+  <h2 class="h-px">Launch your agent.<span class="dim">Live in a minute.</span></h2>
+  <p class="lead">Describe a job, give it a face and a daily limit, then run it. Your agent works right here through your own OpenRouter account, is saved in this browser, and one click publishes it to the network.</p>
+
+  <div class="split">
+    <div class="panel">
+      <div class="chips" id="templates"></div>
+      <div class="steps" id="steps">
+        <button class="on" data-step="0"><i>1</i>Identity</button>
+        <button data-step="1"><i>2</i>Brain</button>
+        <button data-step="2"><i>3</i>Limits</button>
+        <button data-step="3"><i>4</i>Launch</button>
+      </div>
+      <form id="wizard" autocomplete="off">
+        <div class="step on" data-s="0">
+          <label class="field"><span>Agent name</span><input class="inp" name="name" required pattern="[a-z0-9\-]{2,32}" /><small>Lowercase letters, numbers and dashes.</small></label>
+          <label class="field"><span>What should it do?</span><textarea class="inp" name="job" required></textarea></label>
+          <div class="field"><span>Pick a face</span><div class="faces" id="faces"></div></div>
+        </div>
+        <div class="step" data-s="1">
+          <div class="field"><span>Thinking power</span>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="tier" value="fast" /><div><b>Fast</b><span>Quick answers for simple, frequent jobs</span></div></label>
+              <label class="opt"><input type="radio" name="tier" value="balanced" checked /><div><b>Balanced</b><span>Good for most work</span></div></label>
+              <label class="opt"><input type="radio" name="tier" value="deep" /><div><b>Deep</b><span>Slower, for hard reasoning and long reviews</span></div></label>
+            </div>
+          </div>
+          <label class="field"><span>Model</span><select class="inp" name="model" id="modelSel"></select><small>Picked for you from the thinking power. Any OpenRouter model works.</small></label>
+          <div class="field"><span>Answer style</span><div class="seg">
+            <label><input type="radio" name="style" value="Short brief" checked /><span>Short brief</span></label>
+            <label><input type="radio" name="style" value="Bullet points" /><span>Bullet points</span></label>
+            <label><input type="radio" name="style" value="Table" /><span>Table</span></label>
+            <label><input type="radio" name="style" value="Ready-to-send message" /><span>Ready-to-send message</span></label>
+          </div></div>
+          <div class="field"><span>Tone</span><div class="seg">
+            <label><input type="radio" name="tone" value="Plain" checked /><span>Plain</span></label>
+            <label><input type="radio" name="tone" value="Friendly" /><span>Friendly</span></label>
+            <label><input type="radio" name="tone" value="Formal" /><span>Formal</span></label>
+          </div></div>
+        </div>
+        <div class="step" data-s="2">
+          <div class="field"><span>Runs per day</span><div class="range"><input type="range" name="limit" min="1" max="50" value="5" /><b id="limitOut">5</b></div><small>A hard limit. Runs are refused once it is reached, until midnight UTC.</small></div>
+          <div class="field"><span>Answer length</span><div class="seg">
+            <label><input type="radio" name="length" value="Short (about 120 words)" /><span>Short</span></label>
+            <label><input type="radio" name="length" value="Medium (about 300 words)" checked /><span>Medium</span></label>
+            <label><input type="radio" name="length" value="Long (about 700 words)" /><span>Long</span></label>
+          </div></div>
+          <label class="check"><input type="checkbox" name="honest" checked /> Say plainly when it is not sure, instead of guessing</label>
+          <div class="field"><span>Where it is saved</span><p class="muted small" id="savedWhere">This browser</p></div>
+        </div>
+        <div class="step" data-s="3">
+          <label class="field"><span>First task</span><textarea class="inp" name="task"></textarea><small>It runs as soon as you launch. You can give it new tasks afterwards.</small></label>
+          <p class="muted small" id="keyHint"></p>
+        </div>
+        <div class="nav-btns" id="wizBtns">
+          <button type="button" class="btn btn-ghost" id="backBtn" hidden>Back</button><span class="grow"></span>
+          <button type="button" class="btn btn-dark" id="nextBtn">Continue →</button>
+          <button type="submit" class="btn btn-dark" id="launchBtn" hidden>Launch agent →</button>
+        </div>
       </form>
-      <div class="card preview">
-        <div class="agent-avatar big" id="pvAvatar">V</div>
-        <h3 id="pvName">Your agent</h3>
-        <p class="muted" id="pvTag">Tagline appears here.</p>
-        <code id="pvModel">openai/gpt-4o-mini</code>
+
+      <!-- after launch -->
+      <div id="runner" hidden>
+        <form id="taskForm" class="field"><span>New task</span>
+          <textarea class="inp" id="taskIn" rows="3"></textarea>
+          <div class="nav-btns"><span class="grow"></span><button type="button" class="btn btn-ghost" id="stopBtn" hidden>Stop</button><button class="btn btn-dark" id="runBtn">Run</button></div>
+        </form>
+        <div class="field" style="margin-top:18px"><span>Recent runs</span><div class="run-log" id="runLog"></div></div>
+        <div class="pub" style="margin-top:18px">
+          <div><span class="dot" id="pubDot"></span> <span id="pubTxt">Not published</span></div>
+          <button class="btn btn-dark btn-sm" id="pubBtn">Publish to the network</button>
+        </div>
+        <form class="pub-form" id="handleForm" hidden style="margin-top:10px">
+          <input class="inp" id="handleIn" placeholder="your-handle" pattern="[a-zA-Z0-9_\-]{2,20}" required />
+          <button class="btn btn-dark btn-sm">Publish</button>
+        </form>
+        <div class="row-btns" style="margin-top:14px">
+          <button class="btn btn-ghost btn-sm" id="editBtn">Edit agent</button>
+          <button class="btn btn-ghost btn-sm" id="newBtn">New agent</button>
+          <button class="btn btn-ghost btn-sm danger" id="delBtn">Delete this agent</button>
+        </div>
       </div>
     </div>
-  </section>
 
-  <!-- GATEWAY -->
-  <section id="gateway">
-    <div class="gateway card">
-      <div>
-        <h2>The local gateway</h2>
-        <p class="lead">Every request goes straight from your browser to OpenRouter with your own key. VODA adds nothing on top and never sees your key, your prompts or your bill.</p>
-        <ul class="ticks">
-          <li>Key stays in your browser's local storage</li>
-          <li>300+ models, one key</li>
-          <li>Pay exactly what the model costs</li>
-        </ul>
+    <aside class="panel preview">
+      <div class="pv-head">
+        <div class="pv-face"><img id="pvFace" src="assets/voda.png" alt="" /></div>
+        <div><div class="pv-status"><span class="dot" id="pvDot"></span><span id="pvStatus">Draft</span></div><h3 class="pv-name" id="pvName">agent</h3><div class="pv-role" id="pvRole">Custom agent</div></div>
       </div>
-      <div class="keybox">
-        <label>OpenRouter API key<input class="input mono" id="keyInput" type="password" placeholder="sk-or-…" /></label>
-        <div class="row"><button class="btn btn-primary" id="saveKey">Save key</button><button class="btn btn-ghost" id="clearKey">Clear</button></div>
-        <small class="muted" id="keyStatus">No key saved.</small>
+      <p class="pv-job" id="pvJob"></p>
+      <div class="kv"><span>Brain</span><span id="pvBrain">—</span></div>
+      <div class="kv"><span>Style</span><span id="pvStyle">—</span></div>
+      <div class="kv"><span>Length</span><span id="pvLen">—</span></div>
+      <div class="kv"><span>Daily limit</span><span id="pvLimit">—</span></div>
+      <div class="kv"><span>Saved in</span><span id="pvSaved">Not saved yet</span></div>
+      <div class="meter"><span>Today</span><div class="bar"><i id="pvBar"></i></div><b id="pvRuns">0 of 5 runs</b></div>
+    </aside>
+  </div>
+  <p style="margin-top:1.6rem"><a class="link" href="#faq">Templates and FAQ for agents →</a></p>
+</section>
+
+<!-- ================= NETWORK ================= -->
+<section class="sec" id="network">
+  <a class="eyebrow" href="#network">The network, live ›</a>
+  <h2 class="h-px">Agents made by people.<span class="dim">Run by everyone.</span></h2>
+  <p class="lead">People publish the agents they build. Anyone can run them, and every answer comes from the runner’s own AI account. Creators earn VODA Points when others use their work.</p>
+  <div class="net">
+    <div class="panel"><h4><span class="dot on"></span>Online now</h4><div class="big"><span id="online">1</span><small id="onlineWord">person</small></div><p class="muted" style="margin-top:1rem;flex:1">with this site open, counting you.</p><a class="link" href="#network">See who →</a></div>
+    <div class="panel"><h4>Newest agents</h4><ul id="newest"><li class="muted">Loading the network…</li></ul><a class="link" href="#launch">All published agents →</a></div>
+    <div class="panel"><h4>Top creators</h4><ul id="creators"><li class="muted">Loading points…</li></ul><a class="link" href="#network">Leaderboard →</a></div>
+  </div>
+</section>
+
+<!-- ================= PRICES ================= -->
+<section id="prices" style="border-top:1px dashed var(--line)">
+  <div class="models-head">
+    <h2 class="h-px"><span id="mCount">300+</span> models.<span class="dim">Real market prices.</span></h2>
+  </div>
+  <div class="mtabs" id="mtabs">
+    <button class="on" data-m="cheap">Cheapest</button>
+    <button data-m="new">Newest</button>
+    <button data-m="free">Free</button>
+    <button data-m="image">Image</button>
+  </div>
+  <div class="marquee" id="marquee"><div class="track" id="row1"></div><div class="track rev" id="row2"></div></div>
+  <div class="models-foot">
+    <a class="link" href="https://openrouter.ai/models" target="_blank" rel="noopener">Compare all <span class="mCount2">300+</span> models →</a>
+    <p>Price per 1M tokens, in and out, as listed by OpenRouter for each model. Model data: OpenRouter public API, <span class="tsModels">loading…</span></p>
+  </div>
+</section>
+
+<!-- ================= GATEWAY ================= -->
+<div class="feat" id="gateway">
+  <div class="txt">
+    <a class="eyebrow" href="#gateway">VODA Gateway ›</a>
+    <h2 class="h-px">Be your own<span class="dim">AI router.</span></h2>
+    <p class="lead">One endpoint on your computer for every AI tool you use, routed across <span class="mCount2">300+</span> models with your own OpenRouter key. Free and open source.</p>
+    <ul class="ticks">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>A key and a daily budget for each agent or tool</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20 20 4M14 4h6v6"/></svg>Route by price, speed or latency, or keep it private</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg>OpenAI-compatible: works with SDKs and most AI tools</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Every request logged on your disk, with its cost</li>
+    </ul>
+    <p class="ver">Version 1.0 · Node.js 18 or newer · macOS, Windows, Linux</p>
+    <div class="btns"><a class="btn btn-dark" href="gateway/voda-gateway.js" download>Download the gateway ↓</a><a class="btn btn-ghost" href="#faq">How it works</a></div>
+  </div>
+  <div class="art">
+    <div class="win">
+      <div class="win-bar"><i></i><i></i><i></i><span>VODAStats · real data, <span class="tsModels">…</span></span></div>
+      <div class="st-body">
+        <div class="st-side">
+          <b><img src="assets/voda.png" alt="" />VODA <span class="live">Live</span></b>
+          <button class="on" data-st="models">Models</button>
+          <button data-st="labs">Labs</button>
+          <button data-st="chain">Robinhood Chain</button>
+        </div>
+        <div class="st-main" id="stMain"></div>
       </div>
     </div>
-  </section>
-
-  <!-- TOKEN -->
-  <section id="token">
-    <div class="section-head"><h2>$VODA</h2></div>
-    <div class="token">
-      <div class="card"><h3>Network token</h3><p class="muted">$VODA is the native token of the network on Robinhood Chain — used to boost agents and reward the builders behind the most-run ones.</p></div>
-      <div class="card"><h3>Contract</h3><code class="mono" id="tokenAddr">TBA</code><p class="muted">Always verify the address here before buying.</p></div>
-      <div class="card"><h3>Your balance</h3><p class="big-num" id="balEth">— ETH</p><p class="muted" id="balAddr">Connect a wallet to see it.</p></div>
-    </div>
-  </section>
-</main>
-
-<footer>
-  <div class="brand"><img src="assets/voda.png" alt="" /><span>VODA</span></div>
-  <p class="muted">The open intelligence network. © 2026 VODA.</p>
-  <div class="socials"><a href="#" aria-label="X">X</a><a href="#" aria-label="Telegram">Telegram</a><a href="https://github.com/dickybima/voda" aria-label="GitHub">GitHub</a></div>
-</footer>
-
-<!-- CHAT MODAL -->
-<div class="modal" id="chatModal" hidden>
-  <div class="chat card">
-    <div class="chat-head">
-      <div class="agent-avatar" id="chatAvatar">V</div>
-      <div><b id="chatName">Agent</b><br /><small class="muted mono" id="chatModel"></small></div>
-      <button class="x" id="closeChat" aria-label="Close">×</button>
-    </div>
-    <div class="chat-log" id="chatLog"></div>
-    <form class="chat-input" id="chatForm">
-      <input class="input" id="chatText" placeholder="Message the agent…" autocomplete="off" />
-      <button class="btn btn-primary">Send</button>
-    </form>
   </div>
 </div>
 
-<script src="app.js"></script>
+<!-- ================= CHAT ================= -->
+<div class="feat rev" id="chat">
+  <div class="txt">
+    <a class="eyebrow" href="#chat">VODA Chat ›</a>
+    <h2 class="h-px">Ask anything,<span class="dim">right now.</span></h2>
+    <p class="lead">This chat is live. Connect your OpenRouter account once, type a question, and the answer streams back as it is written. Free models cost nothing.</p>
+    <ul class="ticks">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Real answers, streamed word by word</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Nothing is saved: the conversation lives in this tab</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg>Install the site as an app to keep it one click away</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Your key stays in your browser, never on our side</li>
+    </ul>
+    <div class="btns"><button class="btn btn-dark" id="startChat">Start chatting</button><button class="btn btn-ghost" id="installBtn2">Desktop app</button></div>
+  </div>
+  <div class="art">
+    <div class="win chat">
+      <div class="win-bar"><i style="background:#ff6b8a"></i><i></i><i></i><span>VODA chat · live</span></div>
+      <div class="chat-body" id="chatBody">
+        <div class="chat-empty" id="chatEmpty">
+          <span class="logo"><img src="assets/voda.png" alt="" />VODA</span>
+          <p class="small">Ask anything. Connect your OpenRouter account first; free models cost nothing.</p>
+          <div class="sugg"><button>What is Robinhood Chain?</button><button>Explain USDG in one line</button><button>Give me an agent idea</button></div>
+        </div>
+      </div>
+      <div class="chat-in">
+        <form id="chatForm"><input class="inp" id="chatIn" placeholder="Message (connect OpenRouter first)" aria-label="Message" /><button class="send" aria-label="Send">↑</button></form>
+        <div class="chat-tools"><button type="button" id="keyBtn">Connect</button><select id="chatModel" aria-label="Model"></select><span id="chatKeyState"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ================= PRIVACY (dark) ================= -->
+<section class="dark-band" id="privacy">
+  <div class="stars"></div>
+  <div class="priv">
+    <div class="priv-head">
+      <a class="eyebrow" href="#privacy">Privacy ›</a>
+      <h2>The privacy <span>you choose.</span></h2>
+      <p>Keep your keys local, route to providers that keep nothing, and share only what you mean to.</p>
+    </div>
+    <div class="priv-grid">
+      <div class="priv-list" id="privList">
+        <button class="on" data-p="0">Your key stays with you<p>The gateway runs on your computer. Your OpenRouter key never leaves it except to OpenRouter.</p></button>
+        <button data-p="1">Private routing on request<p>One flag sends a key’s requests only to providers that keep no data.</p></button>
+        <button data-p="2">Every request on your disk<p>Model, tokens and cost of each request, logged locally.</p></button>
+        <button data-p="3">Only what you publish is public<p>Tasks and answers stay private. The network sees the agent, never the work.</p></button>
+      </div>
+      <div class="priv-stage">
+        <img class="peek" src="assets/voda.png" alt="" />
+        <div class="priv-card on" data-c="0">
+          <h3>Your gateway runs<br />on your computer.</h3>
+          <div class="boxx"><small>Your computer · ~/.voda</small>
+            <div class="hl"><b>✓ config.json</b><br />OpenRouter key · local keys · routes<br /><small>Readable only by your user (mode 600)</small></div>
+            <small>VODA servers: none involved</small></div>
+          <p class="note">The gateway is one open-source file. It sends each request to OpenRouter with your key, and nowhere else.</p>
+          <a href="gateway/voda-gateway.js">About the gateway →</a>
+        </div>
+        <div class="priv-card" data-c="1">
+          <h3>Private by flag.<br />Zero retention.</h3>
+          <div class="flow"><div>Your gateway</div><i>→</i><div>No-log provider</div></div>
+          <div class="cmd">node voda-gateway.js keys add bot --private</div>
+          <p class="note">A private key asks OpenRouter for providers that do not collect data, on every request it makes.</p>
+          <a href="#faq">Routing rules →</a>
+        </div>
+        <div class="priv-card" data-c="2">
+          <h3>Know what you ran,<br />and what it cost.</h3>
+          <div class="rows">
+            <div><span>Model</span><span>the one you asked for</span></div>
+            <div><span>Served by</span><span>the provider OpenRouter picked</span></div>
+            <div><span>Tokens</span><span>in → out, per request</span></div>
+            <div><span>Cost</span><span>from OpenRouter’s usage report</span></div>
+          </div>
+          <p class="note">Every request is appended to <code>usage.jsonl</code> on your disk. <code>voda-gateway usage</code> sums it per key and model.</p>
+          <a href="#faq">Keys and budgets →</a>
+        </div>
+        <div class="priv-card" data-c="3">
+          <h3>Publish the agent.<br />Keep the work.</h3>
+          <div class="rows">
+            <div><span>Public</span><span>✓ name, job, face, settings, your handle</span></div>
+            <div><span>Private</span><span>✓ your tasks and the answers</span></div>
+            <div><span>Counted</span><span>runs per day</span></div>
+            <div><span>Chat</span><span>✓ nothing saved</span></div>
+          </div>
+          <p class="note">When someone runs your agent, the answer goes to them alone. The network only counts that a run happened, for VODA Points.</p>
+          <a href="#faq">What is stored where →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="rail">
+<!-- ================= TAKE PART ================= -->
+<section class="sec" id="part" style="border-top:0">
+  <a class="eyebrow" href="#part">Take part ›</a>
+  <h2 class="h-px">Build an agent.<span class="dim">Share it with everyone.</span></h2>
+  <p class="lead">Publish what you build, or team up with other creators in a Pool.</p>
+  <div class="part">
+    <div>
+      <div class="part-art">
+        <img class="m1" src="assets/voda.png" alt="" />
+        <div class="card-in"><b style="color:var(--strong)"><span class="dot on"></span> Your published agent</b>
+          <div><span>Job and settings</span><b>You choose</b></div>
+          <div><span>Who can run it</span><b>Everyone</b></div>
+          <div><span>Whose AI answers</span><b>The runner’s</b></div>
+          <code>Someone runs it → answer → +1 point</code></div>
+      </div>
+      <h3>Publish your agent.</h3>
+      <p>Launch an agent, then publish it to the network with one click. Every other person who runs it on a day earns you a VODA Point.</p>
+      <a class="btn btn-dark" href="#launch">Publish an agent →</a>
+    </div>
+    <div>
+      <div class="part-art">
+        <div class="tag">Many creators. One Pool.<small>Shared name · combined points</small></div>
+        <div class="crew"><img src="assets/voda.png" alt="" style="filter:hue-rotate(60deg)" /><img src="assets/voda.png" alt="" /><img src="assets/voda.png" alt="" style="filter:hue-rotate(-70deg)" /></div>
+      </div>
+      <h3>Join a Pool. <span>Or start one</span></h3>
+      <p>A Pool is a team of creators. Start one with a name and a line about it, invite people to join, and climb the Pool leaderboard together.</p>
+      <a class="btn btn-dark" href="#network">Explore Pools →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="sec" id="faq">
+  <div class="faq">
+    <h2 class="h-px">Frequently<br />asked<span class="dim">questions.</span></h2>
+    <div>
+      <details open><summary>What is VODA?</summary><p>VODA is the token of the VODA network on Robinhood Chain. Contract address: <code class="caFull">TBA</code>. VODA Points are separate: a score for creators with no cash value.</p></details>
+      <details><summary>What can I use today?</summary><p>Everything on this page works now: chat with any model, launch agents and run them, publish them to the network, run other people’s agents, and see live market prices and Robinhood Chain figures. You can also download the VODA Gateway and run your own AI router on your computer.</p></details>
+      <details><summary>What is the VODA Gateway?</summary><p>A small open-source program (one file, MIT licence) that runs an OpenAI-compatible endpoint on your computer, port 8377. It sends each request to OpenRouter with your own key, routed by price, speed or latency. Each agent or tool gets its own local key with a daily budget, and every request is logged on your machine.</p></details>
+      <details><summary>What does the gateway cost?</summary><p>The program is free. Requests are paid from your own OpenRouter credit at the provider’s price; VODA adds nothing on top and never sees your key, your prompts or your bill.</p></details>
+      <details><summary>How is this different from using OpenRouter directly?</summary><p>The gateway runs on top of OpenRouter, so you get its whole market. What it adds is local: a separate key and daily budget for each agent, one routing rule per key, a private mode and a usage log on your disk.</p></details>
+      <details><summary>What is the agent network?</summary><p>People publish the agents they build here. Anyone can run a published agent, and the answer comes from the runner’s own account, so creators never pay for other people’s runs.</p></details>
+      <details><summary>What are VODA Points?</summary><p>A score for creators: one point for every day each other person runs one of your agents. Points have no cash value and are not a token.</p></details>
+      <details><summary>Where do the prices come from?</summary><p>From OpenRouter’s public models API, which lists every model with its price per token. The time of each snapshot is shown next to every figure.</p></details>
+      <details><summary>Why Robinhood Chain?</summary><p>VODA is built around Robinhood Chain, an Ethereum layer 2 with sub-second blocks (chain ID 4663). The site reads it live from its public RPC.</p></details>
+      <details><summary>Do I need crypto or a wallet?</summary><p>No. A wallet is optional: Connect wallet signs you in with one and shows its balance on Robinhood Chain. Nothing here asks for a card or a payment. The AI side uses your OpenRouter account, which you top up with OpenRouter directly.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<div class="cta-wrap">
+  <section class="cta">
+    <canvas id="dots"></canvas>
+    <h2>Launch an agent, <span>right now.</span></h2>
+    <p>Build it in a minute, run it on any model, publish it to the network. Or run your own AI router with the VODA Gateway.</p>
+    <div class="btns"><a class="btn btn-dark" href="#launch">Launch an agent</a><a class="link" href="gateway/voda-gateway.js" download>Download the gateway →</a></div>
+  </section>
+</div>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="grid">
+    <div><a class="logo" href="#top"><img src="assets/voda.png" alt="" />VODA</a><p class="tagline">The open intelligence network.</p></div>
+    <div><h4>Product</h4><ul><li><a href="#gateway">VODA Gateway</a></li><li><a href="#chat">Desktop app</a></li><li><a href="#chat">Chat</a></li><li><a href="#prices">Live prices</a></li></ul></div>
+    <div><h4>Network</h4><ul><li><a href="#network">Live network</a></li><li><a href="#launch">Launch an agent</a></li><li><a href="#part">Publish an agent</a></li><li><a href="#part">Pools</a></li><li><a href="#network">VODA Points</a></li><li><a href="#privacy">Privacy</a></li></ul></div>
+    <div><h4>Resources</h4><ul><li><a href="#faq">Get started</a></li><li><a href="#faq">Docs</a></li><li><a href="#">X ↗</a></li><li><a href="https://github.com/dickybima/voda">GitHub ↗</a></li></ul></div>
+    <div><h4>Legal</h4><ul><li><a href="#">Terms of Service</a></li><li><a href="#">Privacy Policy</a></li></ul></div>
+  </div>
+  <div class="foot-row"><span>VODA on Robinhood Chain</span>
+    <span class="ca" style="margin:0"><span class="tk">$VODA</span><span class="lbl">CA</span><code class="caFull">TBA</code><button class="copyCa" aria-label="Copy address"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></span>
+  </div>
+  <div class="foot-row"><span>© 2026 VODA</span>
+    <span class="r"><a class="icon-btn" href="#" aria-label="X"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.8 3h3.1l-6.8 7.7 8 10.3h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.8L17.8 3Z"/></svg></a>
+      <span class="theme-sw"><button data-t="light" aria-label="Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button data-t="dark" aria-label="Dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button></span></span>
+  </div>
+  <div class="foot-scene">
+    <div class="bubbles" id="bubbles2"></div>
+    <div class="crew"><img src="assets/voda.png" alt="" style="filter:hue-rotate(40deg)" /><img src="assets/voda.png" alt="" style="filter:hue-rotate(-60deg)" /><img src="assets/voda.png" alt="" /></div>
+    <div class="waves"><svg viewBox="0 0 2880 180" preserveAspectRatio="none"><path fill="#ffffff33" d="M0 90c240-60 480-60 720 0s480 60 720 0 480-60 720 0 480 60 720 0v90H0z"/></svg></div>
+  </div>
+</footer>
+</main>
+
+<script src="assets/js/site.js"></script>
 </body>
 </html>

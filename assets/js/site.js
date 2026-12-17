@@ -1,0 +1,491 @@
+/* VODA — site logic. No build step, no dependencies. */
+const CONFIG = {
+  token: { symbol: "VODA", address: "" }, // fill in the $VODA contract address once deployed
+  chain: { idHex: "0x1237", id: 4663, name: "Robinhood Chain", rpc: "https://rpc.mainnet.chain.robinhood.com", explorer: "https://robinhoodchain.blockscout.com" },
+  openrouter: "https://openrouter.ai/api/v1",
+};
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const short = (a) => (a ? a.slice(0, 8) + "…" + a.slice(-6) : "");
+const store = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem("voda_" + k)) ?? d; } catch { return d; } },
+  set: (k, v) => localStorage.setItem("voda_" + k, JSON.stringify(v)),
+};
+function toast(msg) {
+  $(".toast")?.remove();
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg; document.body.append(t);
+  setTimeout(() => t.remove(), 2800);
+}
+const stamp = (d = new Date()) => d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC.";
+const FACES = [0, 45, 95, 160, 215, 290]; // hue rotations of the mascot
+const faceImg = (i, cls = "") => `<img class="${cls}" src="assets/voda.png" alt="" style="filter:hue-rotate(${FACES[i % FACES.length]}deg)" />`;
+
+/* ---------------- theme / nav ---------------- */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t; store.set("theme_raw", t); localStorage.setItem("voda_theme", t);
+  $$(".theme-sw button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+}
+$("#themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+$$(".theme-sw button").forEach((b) => (b.onclick = () => setTheme(b.dataset.t)));
+setTheme(document.documentElement.dataset.theme);
+$("#burger").onclick = () => $("#menu").classList.toggle("open");
+$$("#menu a").forEach((a) => a.addEventListener("click", () => $("#menu").classList.remove("open")));
+
+/* ---------------- hero ---------------- */
+$$(".tabs button").forEach((b) => (b.onclick = () => {
+  $$(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  $$(".tab-pane").forEach((p) => p.classList.toggle("on", p.id === b.dataset.tab));
+}));
+function makeBubbles(el, n) {
+  if (!el) return;
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement("i"), s = 6 + Math.random() * 26;
+    Object.assign(b.style, { width: s + "px", height: s + "px", left: Math.random() * 100 + "%", animationDuration: 9 + Math.random() * 14 + "s", animationDelay: -Math.random() * 20 + "s" });
+    b.style.setProperty("--dx", (Math.random() * 80 - 40) + "px");
+    el.append(b);
+  }
+}
+makeBubbles($("#bubbles"), 26); makeBubbles($("#bubbles2"), 14);
+const LINES = ["gm. need an agent?", "ship it, anon.", "my agents never sleep.", "0% on top. no cap.", "click me again 👀", "water finds a way."];
+let li = 0;
+$("#mascot").onclick = () => { const s = $("#say"); s.textContent = LINES[li = (li + 1) % LINES.length]; s.style.animation = "none"; s.offsetHeight; s.style.animation = ""; };
+
+/* token CA */
+$$(".caFull").forEach((e) => (e.textContent = CONFIG.token.address || "TBA"));
+if (CONFIG.token.address) $$(".caLink").forEach((a) => (a.href = `${CONFIG.chain.explorer}/token/${CONFIG.token.address}`));
+$$(".copyCa").forEach((b) => (b.onclick = () => {
+  if (!CONFIG.token.address) return toast("Contract address coming soon");
+  navigator.clipboard.writeText(CONFIG.token.address).then(() => toast("Address copied"));
+}));
+
+/* PWA-ish install */
+let deferred = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; });
+const install = () => deferred ? deferred.prompt() : toast("Use your browser menu → Install / Add to Home Screen");
+$("#installBtn").onclick = install; $("#installBtn2").onclick = install;
+
+/* ---------------- chain data ---------------- */
+async function rpc(method, params = []) {
+  const r = await fetch(CONFIG.chain.rpc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+  const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result;
+}
+async function rpcBatch(calls) {
+  const r = await fetch(CONFIG.chain.rpc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(calls.map(([method, params], id) => ({ jsonrpc: "2.0", id, method, params }))) });
+  const j = await r.json(); return j.sort((a, b) => a.id - b.id).map((x) => x.result);
+}
+const chain = { block: 0, gas: 0, blockTime: 0, tps: 0, txs: [] };
+async function loadChain() {
+  try {
+    const [bn, gas] = await rpcBatch([["eth_blockNumber", []], ["eth_gasPrice", []]]);
+    chain.block = parseInt(bn, 16); chain.gas = parseInt(gas, 16) / 1e9;
+    const nums = Array.from({ length: 24 }, (_, i) => "0x" + (chain.block - 23 + i).toString(16));
+    const blocks = await rpcBatch(nums.map((n) => ["eth_getBlockByNumber", [n, false]]));
+    const ok = blocks.filter(Boolean);
+    chain.txs = ok.map((b) => b.transactions.length);
+    const span = parseInt(ok.at(-1).timestamp, 16) - parseInt(ok[0].timestamp, 16);
+    chain.blockTime = span / (ok.length - 1);
+    chain.tps = span > 0 ? chain.txs.slice(1).reduce((a, b) => a + b, 0) / span : 0;
+    $("#sBlock").textContent = chain.block.toLocaleString("en-US");
+    $("#sGas").textContent = (chain.gas < 1 ? chain.gas.toFixed(3) : chain.gas.toFixed(2)) + " gwei";
+    $$(".tsChain").forEach((e) => (e.textContent = stamp()));
+    if (stTab === "chain") renderStats();
+  } catch (e) { $$(".tsChain").forEach((x) => (x.textContent = "unavailable right now.")); }
+}
+
+/* ---------------- models ---------------- */
+let MODELS = [];
+const priceM = (p) => { const v = Number(p) * 1e6; if (!v) return "Free"; return "$" + (v < 0.1 ? +v.toPrecision(3) : v < 10 ? v.toFixed(2) : Math.round(v)); };
+const ctx = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2).replace(/\.?0+$/, "") + "M" : Math.round(n / 1e3) + "K") + " ctx";
+const lab = (id) => id.split("/")[0].replace(/^~/, "");
+const labName = (m) => (m.name.includes(":") ? m.name.split(":")[0] : lab(m.id));
+const isFree = (m) => Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0;
+async function loadModels() {
+  try {
+    const r = await fetch(CONFIG.openrouter + "/models");
+    MODELS = (await r.json()).data.filter((m) => m.pricing && Number(m.pricing.prompt) >= 0);
+  } catch { MODELS = []; }
+  const ts = stamp();
+  $$(".tsModels").forEach((e) => (e.textContent = MODELS.length ? ts : "unavailable right now."));
+  if (!MODELS.length) { fillModelSelects(); return; }
+  const n = MODELS.length;
+  $("#sModels").textContent = n; $("#mCount").textContent = n; $$(".mCount2").forEach((e) => (e.textContent = n));
+  const labs = {};
+  MODELS.forEach((m) => { const k = lab(m.id); labs[k] = (labs[k] || 0) + 1; });
+  const top = Object.entries(labs).sort((a, b) => b[1] - a[1]);
+  $("#sLabs").textContent = top.length;
+  $("#labsLine").textContent = `${n} models priced from ${top.length} labs, including`;
+  $("#labsGrid").innerHTML = top.slice(0, 10).map(([k, c]) => `<div class="lab"><span class="lab-ic">${esc(k[0])}</span>${esc(prettyLab(k))}<em>${c}</em></div>`).join("");
+  renderMarquee(); fillModelSelects(); renderStats();
+}
+const prettyLab = (k) => ({ openai: "OpenAI", "meta-llama": "Meta", anthropic: "Anthropic", google: "Google", qwen: "Qwen", deepseek: "DeepSeek", mistralai: "Mistral", "x-ai": "xAI", "z-ai": "Z.ai", moonshotai: "MoonshotAI", nvidia: "NVIDIA", microsoft: "Microsoft", amazon: "Amazon", cohere: "Cohere", minimax: "MiniMax" }[k] || k.replace(/(^|-)(\w)/g, (_, a, b) => (a ? " " : "") + b.toUpperCase()));
+
+let mTab = "cheap";
+function pickModels(tab) {
+  let list = [...MODELS];
+  if (tab === "cheap") list = list.filter((m) => !isFree(m) && Number(m.pricing.prompt) > 0).sort((a, b) => a.pricing.prompt - b.pricing.prompt);
+  if (tab === "new") list.sort((a, b) => b.created - a.created);
+  if (tab === "free") list = list.filter(isFree);
+  if (tab === "image") list = list.filter((m) => (m.architecture?.output_modalities || []).includes("image"));
+  return list.slice(0, 24);
+}
+function mcard(m, i) {
+  const badge = isFree(m) ? "Free" : (Date.now() / 1000 - m.created < 60 * 86400 ? "New" : "Open");
+  return `<a class="mcard" href="https://openrouter.ai/${esc(m.id)}" target="_blank" rel="noopener">
+    <div class="top"><span class="lab-ic">${esc(lab(m.id)[0])}</span><span class="badge">${badge}</span></div>
+    <div class="lab-name">${esc(prettyLab(lab(m.id)))}</div>
+    <div class="name">${esc(m.name.replace(/^[^:]+:\s*/, ""))}</div>
+    <div class="price">${priceM(m.pricing.prompt)} in · ${priceM(m.pricing.completion)} out</div>
+    <div class="ctx">${m.context_length ? ctx(m.context_length) : ""}</div>
+    ${i % 2 ? faceImg(i, "buddy") : ""}</a>`;
+}
+function renderMarquee() {
+  const list = pickModels(mTab);
+  const half = Math.ceil(list.length / 2);
+  const a = list.slice(0, half), b = list.slice(half).length ? list.slice(half) : a;
+  $("#row1").innerHTML = [...a, ...a].map(mcard).join("");
+  $("#row2").innerHTML = [...b, ...b].map((m, i) => mcard(m, i + 1)).join("");
+  if (!list.length) $("#row1").innerHTML = `<p class="muted" style="padding:2rem">No models in this group right now.</p>`;
+}
+$$("#mtabs button").forEach((b) => (b.onclick = () => { mTab = b.dataset.m; $$("#mtabs button").forEach((x) => x.classList.toggle("on", x === b)); renderMarquee(); }));
+
+/* stats window */
+let stTab = "models";
+function renderStats() {
+  const el = $("#stMain");
+  if (stTab === "models") {
+    const list = pickModels("cheap").slice(0, 6);
+    el.innerHTML = `<h5>Models</h5><p>Cheapest paid models right now, price per 1M tokens.</p>
+      <table class="st-table"><tr><th>Model</th><th class="n">Input</th><th class="n">Output</th></tr>
+      ${list.map((m) => `<tr><td>${esc(m.name.replace(/^[^:]+:\s*/, ""))}<br><small class="muted">${esc(prettyLab(lab(m.id)))} · ${ctx(m.context_length || 0)}</small></td><td class="n">${priceM(m.pricing.prompt)}</td><td class="n">${priceM(m.pricing.completion)}</td></tr>`).join("") || "<tr><td>Loading…</td></tr>"}</table>`;
+  } else if (stTab === "labs") {
+    const labs = {}; MODELS.forEach((m) => { const k = lab(m.id); labs[k] = (labs[k] || 0) + 1; });
+    const top = Object.entries(labs).sort((a, b) => b[1] - a[1]).slice(0, 7), max = top[0]?.[1] || 1;
+    el.innerHTML = `<h5>Labs</h5><p>AI labs ranked by how many of their models are priced today.</p>
+      <table class="st-table"><tr><th>Lab</th><th>Share</th><th class="n">Models</th></tr>
+      ${top.map(([k, c]) => `<tr><td>${esc(prettyLab(k))}</td><td><div style="height:6px;border-radius:4px;background:var(--grad);width:${(c / max) * 100}%"></div></td><td class="n">${c}</td></tr>`).join("")}</table>`;
+  } else {
+    const mx = Math.max(1, ...chain.txs);
+    el.innerHTML = `<h5>Robinhood Chain</h5><p>The chain VODA is built around. Block ${chain.block ? chain.block.toLocaleString("en-US") : "…"}.</p>
+      <div class="kpis"><div><span>Block time</span><b>${chain.blockTime ? chain.blockTime.toFixed(2) + " s" : "…"}</b></div><div><span>Gas price</span><b>${chain.gas ? chain.gas.toFixed(3) + " gwei" : "…"}</b></div>
+      <div><span>Tx / second</span><b>${chain.tps ? chain.tps.toFixed(2) : "…"}</b></div><div><span>Chain ID</span><b>${CONFIG.chain.id}</b></div></div>
+      <p style="margin-top:.7rem">Transactions in each of the last 24 blocks</p>
+      <div class="blocks">${chain.txs.map((t) => `<i style="height:${(t / mx) * 100}%" title="${t} tx"></i>`).join("")}</div>`;
+  }
+}
+$$(".st-side button").forEach((b) => (b.onclick = () => { stTab = b.dataset.st; $$(".st-side button").forEach((x) => x.classList.toggle("on", x === b)); renderStats(); }));
+
+/* model pickers */
+const FALLBACK = { fast: "google/gemini-2.5-flash", balanced: "anthropic/claude-sonnet-4.5", deep: "anthropic/claude-opus-4.1" };
+function tierModel(tier) {
+  const pool = MODELS.filter((m) => ["anthropic", "openai", "google"].includes(lab(m.id)) && !isFree(m) && (m.architecture?.output_modalities || ["text"]).includes("text") && !(m.architecture?.output_modalities || []).includes("image"))
+    .sort((a, b) => a.pricing.completion - b.pricing.completion);
+  if (pool.length < 3) return FALLBACK[tier];
+  return (tier === "fast" ? pool[Math.floor(pool.length * 0.15)] : tier === "deep" ? pool[Math.floor(pool.length * 0.9)] : pool[Math.floor(pool.length * 0.55)]).id;
+}
+function fillModelSelects() {
+  const ids = MODELS.length ? [...MODELS].sort((a, b) => a.id.localeCompare(b.id)).map((m) => m.id) : Object.values(FALLBACK);
+  const opts = ids.map((id) => `<option value="${esc(id)}">${esc(id)}</option>`).join("");
+  const sel = $("#modelSel"), cur = sel.value;
+  sel.innerHTML = opts;
+  sel.value = cur && ids.includes(cur) ? cur : tierModel(wiz.elements.tier?.value || "balanced");
+  const free = MODELS.filter(isFree).map((m) => m.id);
+  const chatIds = [...new Set([...free.slice(0, 12), tierModel("fast"), tierModel("balanced"), tierModel("deep")])];
+  $("#chatModel").innerHTML = chatIds.map((id) => `<option value="${esc(id)}">${esc(id)}${free.includes(id) ? " (free)" : ""}</option>`).join("");
+  $("#chatModel").value = store.get("chat_model", chatIds[0]) || chatIds[0];
+  updatePreview();
+}
+
+/* ---------------- OpenRouter key + streaming ---------------- */
+const getKey = () => store.get("or_key", "");
+function askKey() {
+  const k = prompt("Paste your OpenRouter API key (sk-or-…).\nIt is stored only in this browser and sent only to openrouter.ai.", "");
+  if (k === null) return false;
+  if (!k.trim()) { store.set("or_key", ""); renderKeyState(); return false; }
+  store.set("or_key", k.trim()); renderKeyState(); toast("OpenRouter connected"); return true;
+}
+function renderKeyState() {
+  const k = getKey();
+  $("#keyBtn").textContent = k ? "Disconnect" : "Connect";
+  $("#chatKeyState").textContent = k ? `key …${k.slice(-4)}` : "";
+  $("#chatIn").placeholder = k ? "Message" : "Message (connect OpenRouter first)";
+  $("#keyHint").innerHTML = k ? `Runs through your OpenRouter key …${esc(k.slice(-4))}.` : `You will be asked for your OpenRouter key when you launch. <a class="link" href="https://openrouter.ai/keys" target="_blank" rel="noopener">Get one →</a>`;
+}
+$("#keyBtn").onclick = () => { if (getKey()) { store.set("or_key", ""); renderKeyState(); toast("Disconnected"); } else askKey(); };
+
+async function stream({ model, messages, signal, onText }) {
+  const res = await fetch(CONFIG.openrouter + "/chat/completions", {
+    method: "POST", signal,
+    headers: { Authorization: "Bearer " + getKey(), "Content-Type": "application/json", "X-Title": "VODA" },
+    body: JSON.stringify({ model, messages, stream: true, usage: { include: true } }),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error?.message || res.status + " " + res.statusText);
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = "", out = "", usage = null;
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const lines = buf.split("\n"); buf = lines.pop();
+    for (const l of lines) {
+      if (!l.startsWith("data: ") || l.includes("[DONE]")) continue;
+      try { const j = JSON.parse(l.slice(6)); out += j.choices?.[0]?.delta?.content || ""; if (j.usage) usage = j.usage; onText(out); } catch {}
+    }
+  }
+  return { text: out, usage };
+}
+
+/* ---------------- chat ---------------- */
+let chatHist = [], chatAbort = null;
+function chatMsg(cls, text) {
+  $("#chatEmpty")?.remove();
+  const m = document.createElement("div"); m.className = "msg " + cls; m.textContent = text;
+  $("#chatBody").append(m); $("#chatBody").scrollTop = 1e9; return m;
+}
+async function sendChat(text) {
+  if (!text.trim() || chatAbort) return;
+  if (!getKey() && !askKey()) return;
+  chatMsg("me", text); chatHist.push({ role: "user", content: text });
+  const bot = chatMsg("ai", "…"); chatAbort = new AbortController();
+  try {
+    const { text: out } = await stream({ model: $("#chatModel").value, messages: [{ role: "system", content: "You are VODA, a friendly, concise assistant on the VODA network (Robinhood Chain). Keep answers short." }, ...chatHist], signal: chatAbort.signal, onText: (t) => { bot.textContent = t; $("#chatBody").scrollTop = 1e9; } });
+    chatHist.push({ role: "assistant", content: out });
+  } catch (e) { bot.className = "msg sys"; bot.textContent = "Error: " + e.message; chatHist.pop(); }
+  chatAbort = null;
+}
+$("#chatForm").onsubmit = (e) => { e.preventDefault(); const v = $("#chatIn").value; $("#chatIn").value = ""; sendChat(v); };
+$$(".sugg button").forEach((b) => (b.onclick = () => sendChat(b.textContent)));
+$("#chatModel").onchange = (e) => store.set("chat_model", e.target.value);
+$("#startChat").onclick = () => { $("#chatIn").focus(); if (!getKey()) askKey(); };
+
+/* ---------------- agent wizard ---------------- */
+const TEMPLATES = {
+  "Research scout": { name: "voda-scout", job: "Researches a topic, weighs the main viewpoints and writes a short brief that separates what is well established from what is uncertain.", task: "What should a small online shop know before accepting stablecoin payments?", face: 1, tier: "balanced", style: "Short brief" },
+  "Support desk": { name: "help-desk", job: "Answers customer questions politely and clearly, asks for missing details, and hands off to a human when needed.", task: "A customer says their order arrived damaged. Draft a reply.", face: 0, tier: "fast", style: "Ready-to-send message", tone: "Friendly" },
+  "Code reviewer": { name: "code-reviewer", job: "Reviews code for bugs, security problems and readability, and suggests concrete fixes.", task: "Review: function sum(a){ let t; for (i in a) t += a[i]; return t }", face: 3, tier: "deep", style: "Bullet points" },
+  "Market digest": { name: "market-digest", job: "Summarises what moved in crypto and AI markets and why, without hype and without financial advice.", task: "Give me today's digest on layer 2 networks.", face: 4, tier: "balanced", style: "Bullet points" },
+  "Community bot": { name: "community-bot", job: "Welcomes new members, answers common questions about the project and keeps the tone friendly.", task: "Write a welcome message for new members of the VODA community.", face: 5, tier: "fast", style: "Ready-to-send message", tone: "Friendly" },
+  "Custom agent": { name: "", job: "", task: "", face: 2, tier: "balanced", style: "Short brief" },
+};
+const wiz = $("#wizard");
+let step = 0, face = 1, role = "Research scout", currentId = null;
+$("#templates").innerHTML = Object.keys(TEMPLATES).map((k) => `<button type="button" class="chip" data-t="${esc(k)}">${esc(k)}</button>`).join("");
+$("#faces").innerHTML = FACES.map((_, i) => `<button type="button" data-f="${i}" aria-label="Face ${i + 1}">${faceImg(i)}</button>`).join("");
+function applyTemplate(k) {
+  const t = TEMPLATES[k]; role = k;
+  wiz.elements.name.value = t.name; wiz.elements.job.value = t.job; wiz.elements.task.value = t.task; face = t.face;
+  wiz.querySelector(`[name=tier][value=${t.tier}]`).checked = true;
+  wiz.querySelector(`[name=style][value="${t.style}"]`).checked = true;
+  wiz.querySelector(`[name=tone][value="${t.tone || "Plain"}"]`).checked = true;
+  $("#modelSel").value = tierModel(t.tier) ;
+  $$("#templates .chip").forEach((c) => c.classList.toggle("on", c.dataset.t === k));
+  updatePreview();
+}
+$("#templates").onclick = (e) => { const c = e.target.closest("[data-t]"); if (c) applyTemplate(c.dataset.t); };
+$("#faces").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { face = +b.dataset.f; updatePreview(); } };
+wiz.addEventListener("change", (e) => { if (e.target.name === "tier") $("#modelSel").value = tierModel(e.target.value); updatePreview(); });
+wiz.addEventListener("input", updatePreview);
+
+function formData() {
+  const f = new FormData(wiz);
+  return { name: f.get("name"), job: f.get("job"), tier: f.get("tier"), model: f.get("model"), style: f.get("style"), tone: f.get("tone"), limit: +f.get("limit"), length: f.get("length"), honest: !!f.get("honest"), task: f.get("task"), face, role };
+}
+function updatePreview(a) {
+  const d = a && a.name ? a : formData();
+  $("#limitOut").textContent = wiz.elements.limit.value;
+  $$("#faces button").forEach((b) => b.classList.toggle("on", +b.dataset.f === d.face));
+  $("#pvFace").style.filter = `hue-rotate(${FACES[d.face]}deg)`;
+  $("#pvName").textContent = d.name || "agent";
+  $("#pvRole").textContent = d.role;
+  $("#pvJob").textContent = d.job;
+  $("#pvBrain").textContent = (d.model || "—") + " · OpenRouter";
+  $("#pvStyle").textContent = `${d.style}, ${String(d.tone).toLowerCase()}`;
+  $("#pvLen").textContent = d.length;
+  $("#pvLimit").textContent = `${d.limit} runs a day`;
+  const ag = currentId && agents().find((x) => x.id === currentId);
+  const used = ag ? runsToday(ag) : 0;
+  $("#pvRuns").textContent = `${used} of ${d.limit} runs`;
+  $("#pvBar").style.width = Math.min(100, (used / d.limit) * 100) + "%";
+  $("#pvSaved").textContent = ag ? "This browser" : "Not saved yet";
+  $("#pvStatus").textContent = ag ? (ag.published ? "Published" : "Live") : "Draft";
+  $("#pvDot").classList.toggle("on", !!ag);
+}
+function goStep(n) {
+  if (n > step) { // validate current step
+    const inputs = $$(`.step[data-s="${step}"] [required]`);
+    for (const i of inputs) if (!i.reportValidity()) return;
+  }
+  step = Math.max(0, Math.min(3, n));
+  $$(".step").forEach((s) => s.classList.toggle("on", +s.dataset.s === step));
+  $$("#steps button").forEach((b) => { const i = +b.dataset.step; b.classList.toggle("on", i === step); b.classList.toggle("done", i < step); });
+  $("#backBtn").hidden = step === 0; $("#nextBtn").hidden = step === 3; $("#launchBtn").hidden = step !== 3;
+}
+$("#nextBtn").onclick = () => goStep(step + 1);
+$("#backBtn").onclick = () => goStep(step - 1);
+$("#steps").onclick = (e) => { const b = e.target.closest("[data-step]"); if (b) goStep(+b.dataset.step); };
+
+const agents = () => store.get("agents", []);
+const saveAgents = (a) => { store.set("agents", a); renderNetwork(); };
+const today = () => new Date().toISOString().slice(0, 10);
+const runsToday = (a) => (a.runs || []).filter((r) => r.day === today()).length;
+const sysPrompt = (a) => `You are "${a.name}", an AI agent on the VODA network. Your job: ${a.job}
+Answer style: ${a.style}. Tone: ${a.tone}. Length: ${a.length}.${a.honest ? "\nIf you are not sure about something, say so plainly instead of guessing." : ""}`;
+
+wiz.onsubmit = async (e) => {
+  e.preventDefault();
+  if (!wiz.elements.name.reportValidity() || !wiz.elements.job.reportValidity()) return goStep(0);
+  const d = formData();
+  let list = agents();
+  if (currentId) list = list.map((a) => (a.id === currentId ? { ...a, ...d } : a));
+  else { currentId = "ag_" + Date.now().toString(36); list.unshift({ id: currentId, ...d, created: Date.now(), runs: [], published: false }); }
+  saveAgents(list);
+  showRunner();
+  toast(`${d.name} is live`);
+  if (d.task?.trim()) runTask(d.task.trim());
+};
+function showRunner() {
+  wiz.hidden = true; $("#steps").hidden = true; $("#templates").hidden = true; $("#runner").hidden = false;
+  const a = agents().find((x) => x.id === currentId);
+  updatePreview(a); renderRuns(a); renderPub(a);
+}
+function renderRuns(a) {
+  $("#runLog").innerHTML = (a.runs || []).slice(0, 8).map((r) => `<div class="run"><div class="q">${esc(r.q)}</div><div class="a">${esc(r.a)}</div><div class="meta">${esc(new Date(r.t).toLocaleString())}${r.cost ? " · $" + r.cost.toFixed(5) : ""}${r.tokens ? " · " + r.tokens + " tokens" : ""}</div></div>`).join("") || `<p class="muted small">No runs yet.</p>`;
+}
+function renderPub(a) {
+  $("#pubDot").classList.toggle("on", a.published);
+  $("#pubTxt").textContent = a.published ? `Published as @${a.handle}` : "Not published";
+  $("#pubBtn").textContent = a.published ? "Unpublish" : "Publish to the network";
+}
+let runAbort = null;
+async function runTask(q) {
+  const a = agents().find((x) => x.id === currentId);
+  if (!a) return;
+  if (runsToday(a) >= a.limit) return toast(`Daily limit reached (${a.limit}). Resets at midnight UTC.`);
+  if (!getKey() && !askKey()) return;
+  const box = document.createElement("div"); box.className = "run";
+  box.innerHTML = `<div class="q">${esc(q)}</div><div class="a">…</div><div class="meta">running on ${esc(a.model)}</div>`;
+  $("#runLog").querySelector("p")?.remove(); $("#runLog").prepend(box);
+  $("#runBtn").disabled = true; $("#stopBtn").hidden = false; runAbort = new AbortController();
+  try {
+    const { text, usage } = await stream({ model: a.model, messages: [{ role: "system", content: sysPrompt(a) }, { role: "user", content: q }], signal: runAbort.signal, onText: (t) => ($(".a", box).textContent = t) });
+    const run = { q, a: text, t: Date.now(), day: today(), cost: usage?.cost || 0, tokens: usage?.total_tokens || 0 };
+    saveAgents(agents().map((x) => (x.id === a.id ? { ...x, runs: [run, ...(x.runs || [])].slice(0, 50) } : x)));
+    renderRuns(agents().find((x) => x.id === a.id)); updatePreview(agents().find((x) => x.id === a.id));
+  } catch (e) { $(".a", box).textContent = e.name === "AbortError" ? "Stopped." : "Error: " + e.message; }
+  $("#runBtn").disabled = false; $("#stopBtn").hidden = true; runAbort = null;
+}
+$("#taskForm").onsubmit = (e) => { e.preventDefault(); const q = $("#taskIn").value.trim(); if (q) { $("#taskIn").value = ""; runTask(q); } };
+$("#stopBtn").onclick = () => runAbort?.abort();
+$("#pubBtn").onclick = () => {
+  const a = agents().find((x) => x.id === currentId);
+  if (a.published) { saveAgents(agents().map((x) => (x.id === a.id ? { ...x, published: false } : x))); renderPub({ ...a, published: false }); updatePreview({ ...a, published: false }); return; }
+  $("#handleIn").value = store.get("handle", "") || (wallet ? wallet.slice(0, 8) : "");
+  $("#handleForm").hidden = false; $("#handleIn").focus();
+};
+$("#handleForm").onsubmit = (e) => {
+  e.preventDefault(); const h = $("#handleIn").value.trim(); store.set("handle", h);
+  saveAgents(agents().map((x) => (x.id === currentId ? { ...x, published: true, handle: h, pubAt: Date.now() } : x)));
+  $("#handleForm").hidden = true; const a = agents().find((x) => x.id === currentId); renderPub(a); updatePreview(a); toast("Published to the network");
+};
+function resetWizard() {
+  wiz.hidden = false; $("#steps").hidden = false; $("#templates").hidden = false; $("#runner").hidden = true; $("#handleForm").hidden = true; goStep(0);
+}
+$("#editBtn").onclick = () => {
+  const a = agents().find((x) => x.id === currentId);
+  Object.entries({ name: a.name, job: a.job, task: "", limit: a.limit }).forEach(([k, v]) => (wiz.elements[k].value = v));
+  face = a.face; role = a.role;
+  ["tier", "style", "tone", "length"].forEach((k) => { const r = wiz.querySelector(`[name=${k}][value="${a[k]}"]`); if (r) r.checked = true; });
+  $("#modelSel").value = a.model; wiz.elements.honest.checked = a.honest;
+  resetWizard(); updatePreview();
+};
+$("#newBtn").onclick = () => { currentId = null; applyTemplate("Custom agent"); resetWizard(); };
+$("#delBtn").onclick = () => { if (!confirm("Delete this agent and its runs?")) return; saveAgents(agents().filter((x) => x.id !== currentId)); currentId = null; applyTemplate("Research scout"); resetWizard(); };
+
+/* ---------------- network ---------------- */
+const SEED = [
+  { name: "chart-whisperer", handle: "voda", face: 1, role: "Market digest", points: 42, pubAt: Date.now() - 864e5 * 2 },
+  { name: "meme-forge", handle: "wavey", face: 4, role: "Community bot", points: 31, pubAt: Date.now() - 864e5 * 3 },
+  { name: "solidity-buddy", handle: "0xdeep", face: 3, role: "Code reviewer", points: 27, pubAt: Date.now() - 864e5 * 5 },
+  { name: "bahasa-tutor", handle: "nusantara", face: 2, role: "Custom agent", points: 18, pubAt: Date.now() - 864e5 * 6 },
+  { name: "help-desk", handle: "wavey", face: 0, role: "Support desk", points: 9, pubAt: Date.now() - 864e5 * 8 },
+];
+const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + "m" : s < 86400 ? Math.round(s / 3600) + "h" : Math.round(s / 86400) + "d"; };
+function renderNetwork() {
+  const mine = agents().filter((a) => a.published).map((a) => ({ ...a, points: 0 }));
+  const all = [...mine, ...SEED].sort((a, b) => b.pubAt - a.pubAt);
+  $("#newest").innerHTML = all.slice(0, 5).map((a) => `<li>${faceImg(a.face)}<span><b style="font-weight:500">${esc(a.name)}</b> <span class="muted small">by @${esc(a.handle)}</span></span><em>${ago(a.pubAt)}</em></li>`).join("");
+  const pts = {}; all.forEach((a) => (pts[a.handle] = (pts[a.handle] || 0) + (a.points || 0)));
+  $("#creators").innerHTML = Object.entries(pts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([h, p], i) => `<li><span class="mono muted">${i + 1}</span>@${esc(h)}<em>${p} pts</em></li>`).join("");
+}
+/* online counter across tabs of this browser */
+const bc = "BroadcastChannel" in window ? new BroadcastChannel("voda_presence") : null;
+const peers = new Map(), me = Math.random().toString(36).slice(2);
+function presence() {
+  const now = Date.now(); peers.set(me, now);
+  for (const [k, t] of peers) if (now - t > 6000) peers.delete(k);
+  $("#online").textContent = peers.size; $("#onlineWord").textContent = peers.size === 1 ? "person" : "people";
+  bc?.postMessage(me);
+}
+if (bc) bc.onmessage = (e) => peers.set(e.data, Date.now());
+setInterval(presence, 2000); presence();
+
+/* ---------------- privacy ---------------- */
+$("#privList").onclick = (e) => {
+  const b = e.target.closest("[data-p]"); if (!b) return;
+  $$("#privList button").forEach((x) => x.classList.toggle("on", x === b));
+  $$(".priv-card").forEach((c) => c.classList.toggle("on", c.dataset.c === b.dataset.p));
+};
+
+/* ---------------- CTA dots ---------------- */
+(function dots() {
+  const c = $("#dots"), g = c.getContext("2d"); let w, h, pts = [];
+  function size() { w = c.width = c.offsetWidth * devicePixelRatio; h = c.height = c.offsetHeight * devicePixelRatio; pts = []; for (let x = 6; x < w; x += 14 * devicePixelRatio) for (let y = 6; y < h; y += 14 * devicePixelRatio) pts.push([x, y, Math.random() * 6.28]); }
+  size(); addEventListener("resize", size);
+  (function draw(t) {
+    g.clearRect(0, 0, w, h);
+    const dark = document.documentElement.dataset.theme === "dark";
+    for (const [x, y, p] of pts) {
+      const a = (Math.sin(t / 900 + p + x / 300) + 1) / 2;
+      g.fillStyle = dark ? `rgba(140,147,255,${0.08 + a * 0.35})` : `rgba(74,63,216,${0.05 + a * 0.28})`;
+      g.beginPath(); g.arc(x, y, 1.3 * devicePixelRatio, 0, 6.28); g.fill();
+    }
+    requestAnimationFrame(draw);
+  })(0);
+})();
+
+/* ---------------- wallet ---------------- */
+let wallet = null;
+async function connectWallet() {
+  if (!window.ethereum) return toast("No wallet found. Install MetaMask or Rabby.");
+  try {
+    const [addr] = await ethereum.request({ method: "eth_requestAccounts" });
+    try { await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CONFIG.chain.idHex }] }); }
+    catch (e) {
+      if (e.code === 4902) await ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: CONFIG.chain.idHex, chainName: CONFIG.chain.name, rpcUrls: [CONFIG.chain.rpc], nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, blockExplorerUrls: [CONFIG.chain.explorer] }] });
+    }
+    try { await ethereum.request({ method: "personal_sign", params: [`Sign in to VODA\n\nThis is a free message, not a transaction.\nTime: ${new Date().toISOString()}`, addr] }); } catch { /* signing is optional */ }
+    setWallet(addr);
+  } catch (e) { toast(e.message || "Wallet connection cancelled"); }
+}
+async function setWallet(addr) {
+  wallet = addr; $("#walletDot").classList.add("on");
+  let label = short(addr).replace("…", "…").slice(0, 6) + "…" + addr.slice(-4);
+  try {
+    const bal = await rpc("eth_getBalance", [addr, "latest"]);
+    label += ` · ${(Number(BigInt(bal)) / 1e18).toFixed(4)} ETH`;
+    if (CONFIG.token.address) {
+      const data = "0x70a08231" + addr.slice(2).toLowerCase().padStart(64, "0");
+      const t = await rpc("eth_call", [{ to: CONFIG.token.address, data }, "latest"]);
+      label += ` · ${(Number(BigInt(t)) / 1e18).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${CONFIG.token.symbol}`;
+    }
+  } catch {}
+  $("#walletTxt").textContent = label;
+}
+$("#walletBtn").onclick = () => (wallet ? toast("Connected: " + wallet) : connectWallet());
+if (window.ethereum) ethereum.request({ method: "eth_accounts" }).then((a) => a[0] && setWallet(a[0])).catch(() => {});
+
+/* ---------------- init ---------------- */
+applyTemplate("Research scout"); goStep(0); renderKeyState(); renderNetwork(); renderStats(); fillModelSelects();
+loadModels(); loadChain(); setInterval(loadChain, 20000);
+const last = agents()[0]; if (last) { currentId = last.id; showRunner(); }
