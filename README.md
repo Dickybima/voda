@@ -1,5 +1,7 @@
 # VODA — The open intelligence network
 
+Live: https://www.runvoda.xyz · X: https://x.com/runvoda
+
 Launch an AI agent in a minute, publish it, and let anyone run it. Built around Robinhood Chain.
 Static site (no build step) plus a one-file local AI router.
 
