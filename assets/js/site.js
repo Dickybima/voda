@@ -1,7 +1,7 @@
 /* VODA — site logic. No build step, no dependencies. */
 const CONFIG = {
   token: { symbol: "VODA", address: "" }, // fill in the $VODA contract address once deployed
-  social: { x: "" }, // e.g. "https://x.com/yourhandle" — the X buttons stay hidden until this is set
+  social: { x: "https://x.com/runvoda" }, // e.g. "https://x.com/yourhandle" — the X buttons stay hidden until this is set
   chain: { idHex: "0x1237", id: 4663, name: "Robinhood Chain", rpc: "https://rpc.mainnet.chain.robinhood.com", explorer: "https://robinhoodchain.blockscout.com" },
   openrouter: "https://openrouter.ai/api/v1",
 };
