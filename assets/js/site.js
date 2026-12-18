@@ -56,7 +56,9 @@ let li = 0;
 if (CONFIG.social.x) $$(".x-link").forEach((a) => { a.href = CONFIG.social.x; a.hidden = false; a.closest(".x-item")?.removeAttribute("hidden"); });
 
 /* token CA */
-$$(".caFull").forEach((e) => (e.textContent = CONFIG.token.address || "TBA"));
+$$(".caFull").forEach((e) => (e.textContent = CONFIG.token.address));
+/* the token chip, footer row and FAQ line only show once the contract address is set */
+if (CONFIG.token.address) $$(".ca-only").forEach((e) => (e.hidden = false));
 if (CONFIG.token.address) $$(".caLink").forEach((a) => (a.href = `${CONFIG.chain.explorer}/token/${CONFIG.token.address}`));
 else $$(".caLink").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); toast("Contract address coming soon"); }));
 $$(".copyCa").forEach((b) => (b.onclick = () => {
@@ -624,7 +626,7 @@ function renderWalletModal() {
       <div class="wm-acct">${wIcon ? `<img src="${esc(wIcon)}" alt="" style="width:44px;height:44px;margin:0 auto;border-radius:12px" />` : `<img src="assets/voda.png" alt="" style="width:56px;margin:0 auto" />`}
         <div class="addr">${esc(wallet)}</div><small class="muted">${esc(wName)} · ${wrong ? "chain " + wChain : CONFIG.chain.name}</small></div>
       ${wrong ? `<div class="wm-warn">You are on another network.<button class="btn btn-dark btn-sm" id="wmSwitch">Switch to ${esc(CONFIG.chain.name)}</button></div>` : ""}
-      <div class="wm-bals"><div><span>ETH</span><b>${wBal.eth ?? "…"}</b></div><div><span>${esc(CONFIG.token.symbol)}</span><b>${CONFIG.token.address ? wBal.token ?? "…" : "TBA"}</b></div></div>
+      <div class="wm-bals"><div><span>ETH</span><b>${wBal.eth ?? "…"}</b></div>${CONFIG.token.address ? `<div><span>${esc(CONFIG.token.symbol)}</span><b>${wBal.token ?? "…"}</b></div>` : ""}</div>
       <div class="wm-list">
         <button class="wm-item" id="wmCopy"><span class="wm-ic" style="background:var(--fill)">⧉</span><b>Copy address</b></button>
         <a class="wm-item" href="${CONFIG.chain.explorer}/address/${esc(wallet)}" target="_blank" rel="noopener"><span class="wm-ic" style="background:var(--fill)">↗</span><b>View on explorer</b></a>
