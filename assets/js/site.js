@@ -2,7 +2,7 @@
 const CONFIG = {
   token: { symbol: "VODA", address: "" }, // fill in the $VODA contract address once deployed
   social: { x: "https://x.com/runvoda" }, // e.g. "https://x.com/yourhandle" — the X buttons stay hidden until this is set
-  chain: { idHex: "0x1237", id: 4663, name: "Robinhood Chain", rpc: "https://rpc.mainnet.chain.robinhood.com", explorer: "https://robinhoodchain.blockscout.com" },
+  chain: { idHex: "0x2105", id: 8453, name: "Base", rpc: "https://mainnet.base.org", explorer: "https://basescan.org" },
   openrouter: "https://openrouter.ai/api/v1",
 };
 
@@ -186,7 +186,7 @@ function renderStats() {
       ${top.map(([k, c]) => `<tr><td><span class="st-m">${labIcon(k, "st-ic")}${esc(prettyLab(k))}</span></td><td><div style="height:6px;border-radius:4px;background:var(--grad);width:${(c / max) * 100}%"></div></td><td class="n">${c}</td></tr>`).join("")}</table>`;
   } else {
     const mx = Math.max(1, ...chain.txs);
-    el.innerHTML = `<h5>Robinhood Chain</h5><p>The chain VODA is built around. Block ${chain.block ? chain.block.toLocaleString("en-US") : "…"}.</p>
+    el.innerHTML = `<h5>Base</h5><p>The chain VODA is built on. Block ${chain.block ? chain.block.toLocaleString("en-US") : "…"}.</p>
       <div class="kpis"><div><span>Block time</span><b>${chain.blockTime ? chain.blockTime.toFixed(2) + " s" : "…"}</b></div><div><span>Gas price</span><b>${chain.gas ? chain.gas.toFixed(3) + " gwei" : "…"}</b></div>
       <div><span>Tx / second</span><b>${chain.tps ? chain.tps.toFixed(2) : "…"}</b></div><div><span>Chain ID</span><b>${CONFIG.chain.id}</b></div></div>
       <p style="margin-top:.7rem">Transactions in each of the last 24 blocks</p>
@@ -222,7 +222,7 @@ function fillModelSelects() {
 
 /* ---------------- AI engines: free (no key) or OpenRouter (your key) ---------------- */
 const FREE_ID = "voda-free";
-const FACTS = "Facts: Robinhood Chain is an Ethereum layer 2 network (chain ID 4663) with sub-second blocks; USDG is the Paxos dollar stablecoin on it. VODA is the open intelligence network built around Robinhood Chain: people launch AI agents, publish them, and anyone can run them. $VODA is its token. Never give financial advice.";
+const FACTS = "Facts: Base is an Ethereum layer 2 network built by Coinbase (chain ID 8453) with fast blocks and low fees. VODA is the open intelligence network built on Base: people launch AI agents, publish them, and anyone can run them. $VODA is its token. Never give financial advice.";
 const FREE_API = "https://text.pollinations.ai/openai"; // free, keyless, OpenAI-compatible
 const getKey = () => store.get("or_key", "");
 /* which model actually answers: without a key everything runs on the free engine */

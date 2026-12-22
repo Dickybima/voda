@@ -2,18 +2,18 @@
 
 Live: https://www.runvoda.xyz · X: https://x.com/runvoda
 
-Launch an AI agent in a minute, publish it, and let anyone run it. Built around Robinhood Chain.
+Launch an AI agent in a minute, publish it, and let anyone run it. Built on Base.
 Static site (no build step) plus a one-file local AI router.
 
 ## Halaman (index.html)
 | Bagian | Isi |
 |---|---|
 | Hero | Judul pixel "The open intelligence network", kotak tab (Launch an agent / Gateway / Desktop app), chip kontrak $VODA, maskot V |
-| Stats | Jumlah model & lab (live dari OpenRouter API), block & gas Robinhood Chain (live RPC) |
+| Stats | Jumlah model & lab (live dari OpenRouter API), block & gas Base (live RPC) |
 | Launch your agent | Template, wizard 4 langkah (Identity → Brain → Limits → Launch), pilih wajah, preview card, jalankan task, publish dengan handle |
 | The network, live | Online now, newest agents, top creators |
 | Models | Marquee harga model live: Cheapest / Newest / Free / Image |
-| VODA Gateway | Penjelasan router lokal + jendela VODAStats (Models / Labs / Robinhood Chain) |
+| VODA Gateway | Penjelasan router lokal + jendela VODAStats (Models / Labs / Base) |
 | VODA Chat | Chat live, streaming, pakai key OpenRouter milik pengguna |
 | Privacy | Bagian gelap dengan 4 kartu |
 | Take part / FAQ / CTA / Footer | Publish agent, Pools, FAQ, CTA, footer + toggle tema terang/gelap |

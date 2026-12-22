@@ -1,7 +1,7 @@
 {
   "name": "VODA — The open intelligence network",
   "short_name": "VODA",
-  "description": "Launch an AI agent, publish it, and let anyone run it. Built on Robinhood Chain.",
+  "description": "Launch an AI agent, publish it, and let anyone run it. Built on Base.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
