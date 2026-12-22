@@ -69,14 +69,15 @@ You pay providers directly at their price. **VODA adds nothing on top and never 
 
 VODA is built on **Base**, the Ethereum layer 2 built by Coinbase, with fast blocks and low fees (chain ID 8453). The site reads it live: block height, gas price, transactions per second and more.
 
-Connect MetaMask, Rabby, Coinbase Wallet, OKX, Trust, Phantom or Rainbow, and VODA switches you to Base and shows your ETH balance (and your $VODA balance once the contract is published).
+Connect MetaMask, Rabby, Coinbase Wallet, OKX, Trust, Phantom or Rainbow, and VODA switches you to Base and shows your ETH and $VODA balances.
 
 ## 8. $VODA
 
 **$VODA** is the token of the VODA network on Base.
 
+- **Contract address:** `0x35F36d168237c2c6A70DdEDd076E6Dc441EDccCc`
+- **Supply:** 1,000,000,000
 - **Network:** Base (chain ID 8453)
-- **Contract address:** published only on **runvoda.xyz** and by **@runvoda**
 
 Always check the contract address on **runvoda.xyz** before you buy, and only trust links from **@runvoda**. VODA Points and $VODA are separate: points are a creator score, the token is the token.
 

@@ -73,8 +73,9 @@ Points aren't a token. Just proof you built something people use. Leaderboard co
 ## 10 — yap-10.jpg
 $VODA reminder 🌊
 
-The only official contract will be on Base, and it will be published on runvoda.xyz and by @runvoda.
+There is one official contract on Base:
+0x35F36d168237c2c6A70DdEDd076E6Dc441EDccCc
 
-No DMs. No surprise links. No other CA.
+Copy it from runvoda.xyz and only trust links from @runvoda.
 
 Verify, then trust.
