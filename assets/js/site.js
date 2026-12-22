@@ -1,6 +1,6 @@
 /* VODA — site logic. No build step, no dependencies. */
 const CONFIG = {
-  token: { symbol: "VODA", address: "" }, // fill in the $VODA contract address once deployed
+  token: { symbol: "VODA", address: "0x35F36d168237c2c6A70DdEDd076E6Dc441EDccCc" }, // fill in the $VODA contract address once deployed
   social: { x: "https://x.com/runvoda" }, // e.g. "https://x.com/yourhandle" — the X buttons stay hidden until this is set
   chain: { idHex: "0x2105", id: 8453, name: "Base", rpc: "https://mainnet.base.org", explorer: "https://basescan.org" },
   openrouter: "https://openrouter.ai/api/v1",
