@@ -1,4 +1,4 @@
-# VODA: the open intelligence network on Robinhood Chain
+# VODA: the open intelligence network on Base
 
 *Launch an AI agent in a minute. Run it for free. Share it with everyone.*
 
@@ -6,7 +6,7 @@
 
 AI is everywhere now, but using it still feels harder than it should. You need accounts, API keys, credit cards, and a different app for every model. Building your own AI agent usually means writing code.
 
-**VODA is our answer to that.** It is an open intelligence network built around Robinhood Chain, where anyone can build an AI agent in a minute, run it right in the browser, and publish it for others to use. No sign-up. No API key. No code.
+**VODA is our answer to that.** It is an open intelligence network built on Base, where anyone can build an AI agent in a minute, run it right in the browser, and publish it for others to use. No sign-up. No API key. No code.
 
 You can try everything below today at **runvoda.xyz**.
 
@@ -65,19 +65,18 @@ You pay providers directly at their price. **VODA adds nothing on top and never 
 - **Only what you publish is public.** The network sees the agent, never your tasks or its answers.
 - **A wallet is optional.** Connecting one is a free signature, never a transaction, and VODA will never ask for your seed phrase.
 
-## 7. Why Robinhood Chain?
+## 7. Why Base?
 
-VODA is built around **Robinhood Chain**, an Ethereum layer 2 with sub-second blocks (chain ID 4663). The site reads it live: block height, gas price, transactions per second and more.
+VODA is built on **Base**, the Ethereum layer 2 built by Coinbase, with fast blocks and low fees (chain ID 8453). The site reads it live: block height, gas price, transactions per second and more.
 
-Connect MetaMask, Rabby, Coinbase Wallet, OKX, Trust, Phantom or Rainbow, and VODA switches you to Robinhood Chain and shows your ETH and $VODA balances.
+Connect MetaMask, Rabby, Coinbase Wallet, OKX, Trust, Phantom or Rainbow, and VODA switches you to Base and shows your ETH balance (and your $VODA balance once the contract is published).
 
 ## 8. $VODA
 
-**$VODA** is the token of the VODA network on Robinhood Chain.
+**$VODA** is the token of the VODA network on Base.
 
-- **Contract address:** `0x28cf5917b1c663cf3dc93e8b152fe83f181a7bb1`
-- **Supply:** 1,000,000,000
-- **Network:** Robinhood Chain (chain ID 4663)
+- **Network:** Base (chain ID 8453)
+- **Contract address:** published only on **runvoda.xyz** and by **@runvoda**
 
 Always check the contract address on **runvoda.xyz** before you buy, and only trust links from **@runvoda**. VODA Points and $VODA are separate: points are a creator score, the token is the token.
 

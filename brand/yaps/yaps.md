@@ -50,11 +50,11 @@ Usage and cost logged on your disk.
 VODA adds nothing on top.
 
 ## 07 — yap-07.jpg
-Why Robinhood Chain?
+Why Base?
 
-An Ethereum L2 with sub-second blocks. VODA reads it live on the homepage: block height, gas, tx per second.
+The Ethereum L2 built by Coinbase: fast blocks, low fees. VODA reads it live on the homepage: block height, gas, tx per second.
 
-Connect any wallet to see your ETH and $VODA. Optional, always.
+Connect any wallet. Optional, always.
 
 ## 08 — yap-08.jpg
 gm. need an agent? 😏
@@ -73,9 +73,8 @@ Points aren't a token. Just proof you built something people use. Leaderboard co
 ## 10 — yap-10.jpg
 $VODA reminder 🌊
 
-There is one official contract on Robinhood Chain:
-0x28cf5917b1c663cf3dc93e8b152fe83f181a7bb1
+The only official contract will be on Base, and it will be published on runvoda.xyz and by @runvoda.
 
-Copy it from runvoda.xyz and only trust links from @runvoda.
+No DMs. No surprise links. No other CA.
 
 Verify, then trust.
